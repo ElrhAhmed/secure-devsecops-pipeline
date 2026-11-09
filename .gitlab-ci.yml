@@ -52,5 +52,14 @@ sca:
   script:
     - python -m pip install pip-audit
     - python -m pip_audit -r requirements.txt
-    
+
+gitleaks:
+  stage: security
+  image:
+    name: ghcr.io/gitleaks/gitleaks:v8.24.3
+    entrypoint: [""]
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - gitleaks git --no-banner --redact --exit-code 1 .
   
