@@ -58,7 +58,8 @@ gitleaks:
   image:
     name: ghcr.io/gitleaks/gitleaks:v8.24.3
     entrypoint: [""]
+  variables:
+    GIT_DEPTH: "0"
   script:
     - gitleaks git --no-banner --redact --exit-code 1 .
-
   
