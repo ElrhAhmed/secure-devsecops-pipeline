@@ -15,3 +15,10 @@ test:
   script:
     - python -m pip install -r requirements-dev.txt
     - python -m pytest -v
+  artifacts:
+    when: always
+    reports:
+      junit: report.xml
+    paths:
+      - report.xml
+    expire_in: 7 days  
