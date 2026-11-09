@@ -46,5 +46,11 @@ bandit:
   script:
     - python -m pip install bandit
     - bandit -r app/ -f json -o bandit_report.json
-  
+
+sca:
+  stage: security
+  script:
+    - python -m pip install pip-audit
+    - python -m pip_audit -r requirements.txt
+    
   
