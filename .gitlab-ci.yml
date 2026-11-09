@@ -1,0 +1,10 @@
+image: python:3.14-slim
+
+stages:
+  - lint
+
+lint:
+  stage: lint
+  script:
+    - python -m pip install ruff
+    - ruff check app/ tests/
