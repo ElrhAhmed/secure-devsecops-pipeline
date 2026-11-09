@@ -14,7 +14,7 @@ test:
   stage: test
   script:
     - python -m pip install -r requirements-dev.txt
-    - python -m pytest -v
+    - python -m pytest -v --junitxml=report.xml
   artifacts:
     when: always
     reports:
