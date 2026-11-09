@@ -2,9 +2,16 @@ image: python:3.14-slim
 
 stages:
   - lint
+  - test
 
 lint:
   stage: lint
   script:
     - python -m pip install ruff
     - ruff check app/ tests/
+
+test:
+  stage: test
+  script:
+    - python -m pip install -r requirements-dev.txt
+    - python -m pytest -v
