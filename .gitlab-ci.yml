@@ -1,5 +1,16 @@
 image: python:3.14-slim
 
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+cache:
+  key:
+    files:
+      - requirements.txt
+      - requirements-dev.txt
+  paths:
+    - .cache/pip/
+
 stages:
   - lint
   - test
