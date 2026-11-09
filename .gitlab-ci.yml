@@ -20,6 +20,7 @@ cache:
 stages:
   - lint
   - test
+  - security
 
 lint:
   stage: lint
@@ -38,4 +39,12 @@ test:
       junit: report.xml
     paths:
       - report.xml
-    expire_in: 7 days  
+    expire_in: 7 days 
+
+bandit:
+  stage: security
+  script:
+    - python -m pip install bandit
+    - bandit -r app/ -f json -o bandit_report.json
+  
+  
