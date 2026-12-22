@@ -1,0 +1,145 @@
+dialog {
+  width: min(500px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--page);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  animation: dialog-in 220ms var(--settle);
+}
+
+dialog::backdrop {
+  background: var(--backdrop);
+  animation: appear 180ms;
+}
+
+dialog.closing {
+  animation: dialog-out 130ms ease-in forwards;
+}
+
+dialog.closing::backdrop {
+  opacity: 0;
+  transition: opacity 130ms;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes dialog-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.dialog-body {
+  padding: var(--space-6);
+}
+
+.dialog-body h2 {
+  margin-bottom: var(--space-3);
+  font-size: 21px;
+  font-stretch: 104%;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.dialog-body p {
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+.dialog-body p + p {
+  margin-top: 10px;
+}
+
+.dialog-body fieldset {
+  margin-top: var(--space-5);
+}
+
+.dialog-step {
+  animation: rise var(--normal) var(--settle);
+}
+
+.dialog-body .error-text {
+  margin-bottom: var(--space-4);
+  padding: 10px 14px;
+  border-left: 3px solid var(--problem);
+  background: var(--problem-soft);
+  color: var(--problem);
+  overflow-wrap: anywhere;
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+
+.dialog-body .field {
+  margin-top: var(--space-5);
+}
+
+.dialog-body .commands + p {
+  margin-top: var(--space-4);
+}
+
+.dialog-body .check-passed {
+  margin-top: var(--space-4);
+  padding: 10px 14px;
+  border-left: 3px solid var(--ink);
+  background: var(--page-soft);
+  color: var(--ink);
+}
+
+.check-log {
+  height: 220px;
+  margin-top: var(--space-4);
+  padding: var(--space-3);
+  overflow: auto;
+  border-radius: var(--radius);
+  background: var(--page-soft);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.commands {
+  position: relative;
+  margin-top: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--page-soft);
+}
+
+.commands pre {
+  padding: 40px var(--space-4) var(--space-4);
+  overflow-x: auto;
+  font-size: var(--text-s);
+  line-height: 1.65;
+}
+
+.commands .copy {
+  position: absolute;
+  top: 4px;
+  right: var(--space-4);
+}
+
+@media (max-width: 480px) {
+  .dialog-body {
+    padding: var(--space-5);
+  }
+
+  .dialog-actions > * {
+    flex: 1;
+  }
+}

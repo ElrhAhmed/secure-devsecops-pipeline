@@ -1,0 +1,42 @@
+[% from "services.yaml.j2" import definition %]
+[% set services = (["postgres"] if postgres else []) + (["redis"] if redis else []) %]
+# For work on your computer. The passwords below are not for a real deployment.
+services:
+  app:
+    build:
+      context: .
+      target: development
+    init: true
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8000}:8000"
+    volumes:
+      - .:/app
+[% if stack == "node" %]
+      # Keeps the packages of the image instead of the ones on your computer
+      - /app/node_modules
+[% endif %]
+[% if services %]
+    environment:
+[% if postgres %]
+      DATABASE_URL: postgresql://app:development@postgres:5432/app
+[% endif %]
+[% if redis %]
+      REDIS_URL: redis://redis:6379/0
+[% endif %]
+    depends_on:
+[% for service in services %]
+      [[ service ]]:
+        condition: service_healthy
+[% endfor %]
+[% endif %]
+[% for service in services %]
+
+[[ definition(service, service_images[service]) -]]
+[% endfor %]
+[% if services %]
+
+volumes:
+[% for service in services %]
+  [[ service ]]:
+[% endfor %]
+[% endif %]

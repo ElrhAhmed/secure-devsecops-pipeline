@@ -1,0 +1,386 @@
+{
+  "runtimes": {
+    "python": {
+      "2.7": {
+        "supported_until": "2020-01-01",
+        "suite": "buster",
+        "variants": {
+          "slim": {
+            "image": "python:2.7.18-slim-buster",
+            "digest": "sha256:6c1ffdff499e29ea663e6e67c9b6b9a3b401d554d2c9f061f9a45344e3992363"
+          },
+          "full": {
+            "image": "python:2.7.18",
+            "digest": "sha256:cfa62318c459b1fde9e0841c619906d15ada5910d625176e24bf692cf8a2601d"
+          },
+          "alpine": {
+            "image": "python:2.7.18-alpine",
+            "digest": "sha256:724d0540eb56ffaa6dd770aa13c3bc7dfc829dec561d87cb36b2f5b9ff8a760a"
+          }
+        }
+      },
+      "3.6": {
+        "supported_until": "2021-12-23",
+        "suite": "bullseye",
+        "variants": {
+          "slim": {
+            "image": "python:3.6.15-slim-bullseye",
+            "digest": "sha256:2cfebc27956e6a55f78606864d91fe527696f9e32a724e6f9702b5f9602d0474"
+          },
+          "full": {
+            "image": "python:3.6.15",
+            "digest": "sha256:f8652afaf88c25f0d22354d547d892591067aa4026a7fa9a6819df9f300af6fc"
+          },
+          "alpine": {
+            "image": "python:3.6.15-alpine",
+            "digest": "sha256:579978dec4602646fe1262f02b96371779bfb0294e92c91392707fa999c0c989"
+          }
+        }
+      },
+      "3.7": {
+        "supported_until": "2023-06-27",
+        "suite": "bookworm",
+        "variants": {
+          "slim": {
+            "image": "python:3.7.17-slim-bookworm",
+            "digest": "sha256:b53f496ca43e5af6994f8e316cf03af31050bf7944e0e4a308ad86c001cf028b"
+          },
+          "full": {
+            "image": "python:3.7.17",
+            "digest": "sha256:eedf63967cdb57d8214db38ce21f105003ed4e4d0358f02bedc057341bcf92a0"
+          },
+          "alpine": {
+            "image": "python:3.7.17-alpine",
+            "digest": "sha256:f3d31c8677d03f0b3c724446077f229a6ce9d3ac430f5c08cd7dff00292048c3"
+          }
+        }
+      },
+      "3.8": {
+        "supported_until": "2024-10-07",
+        "suite": "bookworm",
+        "variants": {
+          "slim": {
+            "image": "python:3.8.20-slim-bookworm",
+            "digest": "sha256:1d52838af602b4b5a831beb13a0e4d073280665ea7be7f69ce2382f29c5a613f"
+          },
+          "full": {
+            "image": "python:3.8.20",
+            "digest": "sha256:d411270700143fa2683cc8264d9fa5d3279fd3b6afff62ae81ea2f9d070e390c"
+          },
+          "alpine": {
+            "image": "python:3.8.20-alpine",
+            "digest": "sha256:3d93b1f77efce339aa77db726656872517b0d67837989aa7c4b35bd5ae7e81ba"
+          }
+        }
+      },
+      "3.9": {
+        "supported_until": "2025-10-31",
+        "suite": "trixie",
+        "variants": {
+          "slim": {
+            "image": "python:3.9.25-slim-trixie",
+            "digest": "sha256:2d97f6910b16bd338d3060f261f53f144965f755599aab1acda1e13cf1731b1b"
+          },
+          "full": {
+            "image": "python:3.9.25",
+            "digest": "sha256:da5aee29682d12a6649f51c8d6f15b87deb3e6c524b923c41d0cb3304d07c913"
+          },
+          "alpine": {
+            "image": "python:3.9.25-alpine",
+            "digest": "sha256:c99b6eb43b3ac4d750db3d6e8b22268d5ea9a99deead7218ce3deda7f2ca029c"
+          }
+        }
+      },
+      "3.10": {
+        "supported_until": "2026-10-01",
+        "suite": "trixie",
+        "variants": {
+          "slim": {
+            "image": "python:3.10.22-slim-trixie",
+            "digest": "sha256:6ff506466f8b1e981719b468cc0023b8ef000b983cdec0eafe119d01f379e31d"
+          },
+          "full": {
+            "image": "python:3.10.22",
+            "digest": "sha256:c10791e6f69086d5216f7b5d3b839929c454e24305867ed9bc5152f0355b5423"
+          },
+          "alpine": {
+            "image": "python:3.10.22-alpine",
+            "digest": "sha256:8ca9f9d0f4df2af674092e7e9d79ce7985e783cecfe070f8ea850801b6520bf7"
+          }
+        }
+      },
+      "3.11": {
+        "supported_until": "2027-10-31",
+        "suite": "trixie",
+        "variants": {
+          "slim": {
+            "image": "python:3.11.18-slim-trixie",
+            "digest": "sha256:d53230baf257e695b3d3096b8bfe47bb24ebde171eb74b9d3c5164cf017849cf"
+          },
+          "full": {
+            "image": "python:3.11.18",
+            "digest": "sha256:451ded09f0f625f8e484ce55d0652460361878e613687bd20609d83e1f3d888e"
+          },
+          "alpine": {
+            "image": "python:3.11.18-alpine",
+            "digest": "sha256:66efe2080936ef8bc36355278e0df15159d1287a020af34176d0079e9b8d4586"
+          }
+        }
+      },
+      "3.12": {
+        "supported_until": "2028-10-31",
+        "suite": "trixie",
+        "variants": {
+          "slim": {
+            "image": "python:3.12.16-slim-trixie",
+            "digest": "sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14"
+          },
+          "full": {
+            "image": "python:3.12.16",
+            "digest": "sha256:6a5147c10864953ec4f0bfb231392018cf6eef451f6226a1355f8009864d4a31"
+          },
+          "alpine": {
+            "image": "python:3.12.16-alpine",
+            "digest": "sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc"
+          }
+        }
+      },
+      "3.13": {
+        "supported_until": "2029-10-31",
+        "suite": "trixie",
+        "variants": {
+          "slim": {
+            "image": "python:3.13.18-slim-trixie",
+            "digest": "sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534"
+          },
+          "full": {
+            "image": "python:3.13.18",
+            "digest": "sha256:c755b9da2bbf247d2ee0b9ea65436657f28b6e16fe086a8f5a3db99eea1d46de"
+          },
+          "alpine": {
+            "image": "python:3.13.18-alpine",
+            "digest": "sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e"
+          }
+        }
+      },
+      "3.14": {
+        "supported_until": "2030-10-31",
+        "suite": "trixie",
+        "variants": {
+          "slim": {
+            "image": "python:3.14.11-slim-trixie",
+            "digest": "sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76"
+          },
+          "full": {
+            "image": "python:3.14.11",
+            "digest": "sha256:bc8edbf3f626229631e7e47125380d510ac0388948aba83a9bfa0da98d4452a8"
+          },
+          "alpine": {
+            "image": "python:3.14.11-alpine",
+            "digest": "sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193"
+          }
+        }
+      }
+    },
+    "node": {
+      "8": {
+        "supported_until": "2019-12-31",
+        "suite": "buster",
+        "variants": {
+          "slim": {
+            "image": "node:8.17.0-buster-slim",
+            "digest": "sha256:c9025a77a42d87e95433337ac581c0d42810c1263f0e78802691046920d1560b"
+          },
+          "full": {
+            "image": "node:8.17.0",
+            "digest": "sha256:a681bf74805b80d03eb21a6c0ef168a976108a287a74167ab593fc953aac34df"
+          },
+          "alpine": {
+            "image": "node:8.17.0-alpine",
+            "digest": "sha256:38f7bf07ffd72ac612ec8c829cb20ad416518dbb679768d7733c93175453f4d4"
+          }
+        }
+      },
+      "10": {
+        "supported_until": "2021-04-30",
+        "suite": "buster",
+        "variants": {
+          "slim": {
+            "image": "node:10.24.1-buster-slim",
+            "digest": "sha256:6ff486f039c4574a6b2d2e20056228f3d4a36cf451c3291509a6afd42c7849ba"
+          },
+          "full": {
+            "image": "node:10.24.1",
+            "digest": "sha256:59531d2835edd5161c8f9512f9e095b1836f7a1fcb0ab73e005ec46047384911"
+          },
+          "alpine": {
+            "image": "node:10.24.1-alpine",
+            "digest": "sha256:dc98dac24efd4254f75976c40bce46944697a110d06ce7fa47e7268470cf2e28"
+          }
+        }
+      },
+      "12": {
+        "supported_until": "2022-04-30",
+        "suite": "bullseye",
+        "variants": {
+          "slim": {
+            "image": "node:12.22.12-bullseye-slim",
+            "digest": "sha256:730e5fe497e70bac60bb2bb6ec55007ddedbf6c49ce577820614c4873399ee7e"
+          },
+          "full": {
+            "image": "node:12.22.12",
+            "digest": "sha256:01627afeb110b3054ba4a1405541ca095c8bfca1cb6f2be9479c767a2711879e"
+          },
+          "alpine": {
+            "image": "node:12.22.12-alpine",
+            "digest": "sha256:d4b15b3d48f42059a15bd659be60afe21762aae9d6cbea6f124440895c27db68"
+          }
+        }
+      },
+      "14": {
+        "supported_until": "2023-04-30",
+        "suite": "bullseye",
+        "variants": {
+          "slim": {
+            "image": "node:14.21.3-bullseye-slim",
+            "digest": "sha256:0f5b374fae506741ff14db84daff2937ae788e88fb48a6c66d15de5ee808ccd3"
+          },
+          "full": {
+            "image": "node:14.21.3",
+            "digest": "sha256:a158d3b9b4e3fa813fa6c8c590b8f0a860e015ad4e59bbce5744d2f6fd8461aa"
+          },
+          "alpine": {
+            "image": "node:14.21.3-alpine",
+            "digest": "sha256:434215b487a329c9e867202ff89e704d3a75e554822e07f3e0c0f9e606121b33"
+          }
+        }
+      },
+      "16": {
+        "supported_until": "2023-09-11",
+        "suite": "bookworm",
+        "variants": {
+          "slim": {
+            "image": "node:16.20.2-bookworm-slim",
+            "digest": "sha256:89061680359f5d9103d24f0066e2c96a8018c24d5c4fe8eb8d59d16dd4ab64ba"
+          },
+          "full": {
+            "image": "node:16.20.2",
+            "digest": "sha256:f77a1aef2da8d83e45ec990f45df50f1a286c5fe8bbfb8c6e4246c6389705c0b"
+          },
+          "alpine": {
+            "image": "node:16.20.2-alpine",
+            "digest": "sha256:a1f9d027912b58a7c75be7716c97cfbc6d3099f3a97ed84aa490be9dee20e787"
+          }
+        }
+      },
+      "18": {
+        "supported_until": "2025-04-30",
+        "suite": "bookworm",
+        "variants": {
+          "slim": {
+            "image": "node:18.20.8-bookworm-slim",
+            "digest": "sha256:f9ab18e354e6855ae56ef2b290dd225c1e51a564f87584b9bd21dd651838830e"
+          },
+          "full": {
+            "image": "node:18.20.8",
+            "digest": "sha256:c6ae79e38498325db67193d391e6ec1d224d96c693a8a4d943498556716d3783"
+          },
+          "alpine": {
+            "image": "node:18.20.8-alpine",
+            "digest": "sha256:8d6421d663b4c28fd3ebc498332f249011d118945588d0a35cb9bc4b8ca09d9e"
+          }
+        }
+      },
+      "20": {
+        "supported_until": "2026-04-30",
+        "suite": "trixie",
+        "variants": {
+          "slim": {
+            "image": "node:20.20.2-trixie-slim",
+            "digest": "sha256:abfbe12cc943141a0c9e8c0a57d710df1dadd95d35e8662cc02958b284d1f35b"
+          },
+          "full": {
+            "image": "node:20.20.2",
+            "digest": "sha256:8f693eaa7e0a8e71560c9a82b55fd54c2ae920a2ba5d2cde28bac7d1c01c9ba5"
+          },
+          "alpine": {
+            "image": "node:20.20.2-alpine",
+            "digest": "sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293"
+          }
+        }
+      },
+      "22": {
+        "supported_until": "2027-04-30",
+        "suite": "trixie",
+        "variants": {
+          "slim": {
+            "image": "node:22.24.0-trixie-slim",
+            "digest": "sha256:45721e27b64d8e502e2f73c1662ecc4ec1e21da6c750402cbff7b508b4e42298"
+          },
+          "full": {
+            "image": "node:22.24.0",
+            "digest": "sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63"
+          },
+          "alpine": {
+            "image": "node:22.24.0-alpine",
+            "digest": "sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400"
+          }
+        }
+      },
+      "24": {
+        "supported_until": "2028-04-30",
+        "suite": "trixie",
+        "variants": {
+          "slim": {
+            "image": "node:24.24.0-trixie-slim",
+            "digest": "sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6"
+          },
+          "full": {
+            "image": "node:24.24.0",
+            "digest": "sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f"
+          },
+          "alpine": {
+            "image": "node:24.24.0-alpine",
+            "digest": "sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f"
+          }
+        }
+      },
+      "26": {
+        "supported_until": "2029-04-30",
+        "suite": "trixie",
+        "variants": {
+          "slim": {
+            "image": "node:26.15.1-trixie-slim",
+            "digest": "sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e"
+          },
+          "full": {
+            "image": "node:26.15.1",
+            "digest": "sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21"
+          },
+          "alpine": {
+            "image": "node:26.15.1-alpine",
+            "digest": "sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33"
+          }
+        }
+      }
+    }
+  },
+  "services": {
+    "postgres": {
+      "image": "postgres:18.7-trixie",
+      "digest": "sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579"
+    },
+    "mysql": {
+      "image": "mysql:8.4.13",
+      "digest": "sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea"
+    },
+    "redis": {
+      "image": "redis:8.12.2-trixie",
+      "digest": "sha256:f0f308ce3b9a22a57e11df9e8d7fdfc48daf4351c3ca3d2c017a2fb0e9df071a"
+    },
+    "nginx": {
+      "image": "nginxinc/nginx-unprivileged:1.30.6-trixie",
+      "digest": "sha256:ec0f7ecb1fbd84959ac114e65fb36074ffc97d4d51db0f18ee925162d889dcef"
+    }
+  }
+}

@@ -1,0 +1,220 @@
+.step {
+  padding: clamp(24px, 5vw, 64px) var(--gutter) var(--space-8);
+  overflow: auto;
+}
+
+.step > * {
+  max-width: 1040px;
+}
+
+.step h1 {
+  font-size: var(--title-l);
+  font-stretch: 104%;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.lead {
+  max-width: 64ch;
+  margin: var(--space-3) 0 var(--space-6);
+  color: var(--ink-soft);
+  font-size: 16px;
+}
+
+.choose .error-text {
+  max-width: 64ch;
+  margin-top: var(--space-4);
+}
+
+.project-list {
+  margin-top: var(--space-6);
+}
+
+.project-list ul {
+  margin-top: var(--space-3);
+  border-top: 1px solid var(--rule);
+}
+
+.project-list li {
+  border-bottom: 1px solid var(--rule);
+}
+
+.project-list button {
+  width: 100%;
+  min-height: 44px;
+  font-family: var(--mono);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.project-list button:hover {
+  background: var(--page-soft);
+}
+
+.privacy {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-6);
+  margin-top: var(--space-8);
+}
+
+.privacy div {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--ink);
+}
+
+.privacy dt {
+  margin-bottom: var(--space-1);
+  font-weight: 650;
+}
+
+.privacy dd {
+  color: var(--ink-soft);
+}
+
+.notices {
+  margin-bottom: var(--space-6);
+}
+
+.notices li {
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--ink);
+  background: var(--page-soft);
+}
+
+.notices li + li {
+  margin-top: var(--space-2);
+}
+
+.notices p {
+  max-width: 84ch;
+  color: var(--ink-soft);
+}
+
+.answer {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--rule);
+}
+
+.answer > label,
+.answer > legend {
+  padding-top: 9px;
+  font-weight: 600;
+}
+
+/* A legend is only placed in the grid when it floats. */
+.answer > legend {
+  float: left;
+}
+
+.answer-evidence {
+  align-self: center;
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+}
+
+.answer-evidence code {
+  overflow-wrap: anywhere;
+}
+
+.answer:not([data-status="found"]) .answer-evidence {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--ink);
+  color: var(--ink);
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+}
+
+.confirm details {
+  border-top: 1px solid var(--rule);
+}
+
+.confirm summary {
+  padding: var(--space-4) 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-5);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--ink);
+}
+
+.step-actions .error-text {
+  width: 100%;
+}
+
+.review h1,
+.review h2 {
+  font-size: var(--title-s);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.finding {
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.finding p {
+  color: var(--ink-soft);
+}
+
+.finding .by-hand {
+  margin-top: var(--space-2);
+  color: var(--ink);
+}
+
+.finding .text-button {
+  font-family: var(--mono);
+  font-size: var(--text-s);
+}
+
+.hunk {
+  margin-top: var(--space-3);
+  overflow-x: auto;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.hunk > span {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  padding: 0 var(--space-2);
+}
+
+.hunk .added {
+  background: var(--mark-line);
+}
+
+.hunk .removed {
+  background: var(--removed-line);
+}
+
+@media (max-width: 860px) {
+  .answer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .answer > label,
+  .answer > legend {
+    padding-top: 0;
+  }
+
+  .privacy {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

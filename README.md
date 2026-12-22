@@ -1,93 +1,101 @@
-# enterprise-devsecops-pipeline
+# Tenon
 
+Tenon puts Python and Node.js applications in Docker. It works for a new project and for
+one that already exists, including old ones.
 
+- **New project:** choose a language and services, read the files, download a small
+  application that runs with `docker compose up`.
+- **Existing project:** choose its folder. Tenon reads how the project runs and names the
+  file and line behind each answer. You correct what is wrong, then download a Dockerfile,
+  a Compose file and a `.dockerignore`.
+- **Existing Docker files:** each problem is explained and, where possible, fixed. You see
+  the change and can decline it.
 
-## Getting started
+It covers Python 2.7 and 3.6 to 3.14, Node.js 8 to 26 (even versions), and PostgreSQL,
+MySQL and Redis for local work.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Run it
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+You need Python 3.14 and Node.js 22.12 or later.
 
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
+```bash
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt
+(cd frontend && npm ci && npm run build)
+.venv/bin/python -m uvicorn app.main:app
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/ElrhAhmed/enterprise-devsecops-pipeline.git
-git branch -M main
-git push -uf origin main
+
+Open <http://localhost:8000>.
+
+## Settings
+
+Set these as environment variables or in a `.env` file.
+
+| Name | Default | Purpose |
+|---|---|---|
+| `APP_NAME` | `Tenon` | The name shown in the interface |
+| `LOCAL_PROJECTS` | not set | Turns on the build check for projects in this folder |
+
+### Build check
+
+With `LOCAL_PROJECTS=/home/me/projects`, a "Build and test" button appears. It copies the
+project to a temporary folder, builds the production image, starts it, waits for the health
+check and measures how quickly it stops.
+
+This **runs the project's code**. Use it only on your own computer, and never set it on a
+server that other people can reach. The server accepts these requests only through
+`localhost`.
+
+## What is sent and stored
+
+The browser picks the files that the detection needs: package lists, the first lines of
+lockfiles, version files, Docker files and likely entry files. It leaves out `.env` files,
+keys and credentials, and removes values that look like passwords from source files.
+Docker files are sent complete, because they come back corrected. A password written in
+one of them is therefore sent too.
+
+The server checks the files again, only parses them, and stores nothing.
+
+## How the code is organized
+
+| Path | Content |
+|---|---|
+| `app/starter.py` | New projects |
+| `app/existing/` | Upload rules, detection, settings and Docker files for existing projects |
+| `app/review/` | Rules for existing Docker files |
+| `app/checks.py` | The local build check |
+| `app/templates/` | Templates for every generated file |
+| `app/data/images.json` | Pinned base images and the end of support of each version |
+| `frontend/` | React interface, built into `app/static/` |
+
+Detection and generation don't depend on the web server, so another interface can use them.
+
+## Develop
+
+```bash
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m uvicorn app.main:app --reload
+(cd frontend && npm run dev)
 ```
 
-## Integrate with your tools
+| Check | Command |
+|---|---|
+| Unit tests | `.venv/bin/python -m pytest` |
+| Tests with real containers | `.venv/bin/python -m pytest -m docker` |
+| Frontend | `npm test`, `npm run lint` and `npm run build` in `frontend/` |
+| Browser smoke test | `npm run e2e` in `frontend/`, after a build. It needs Chrome |
 
-* [Set up project integrations](https://gitlab.com/ElrhAhmed/enterprise-devsecops-pipeline/-/settings/integrations)
+The container tests build and start every kind of new project and all projects in
+`tests/samples/`. They need several gigabytes of disk space and some minutes.
 
-## Collaborate with your team
+### Refresh the pinned versions
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+```bash
+python scripts/update_images.py          # base images and support dates
+python -m scripts.update_locks           # lockfiles of new projects, needs uv and npm
+```
 
-## Test and Deploy
+## Licence
 
-Use the built-in continuous integration in GitLab.
-
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+[Apache License 2.0](LICENSE). The fonts have their own licences in
+`frontend/public/licenses/`.

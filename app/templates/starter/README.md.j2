@@ -1,0 +1,60 @@
+# [[ name ]]
+[% if description %]
+
+[[ description ]]
+[% endif %]
+
+## Run it
+
+You need Docker with Compose 2.24 or later.
+
+```bash
+docker compose up --build
+```
+
+The service listens on <http://localhost:8000> and restarts when you change its code.
+If that port is taken, choose another one: `HOST_PORT=8080 docker compose up`.
+
+| Endpoint | Purpose |
+|---|---|
+| `/` | Names the service |
+| `/health` | Confirms that the process is running. Docker calls it |
+[% if postgres or redis %]
+| `/ready` | Confirms that [% if postgres and redis %]PostgreSQL and Redis are[% elif postgres %]PostgreSQL is[% else %]Redis is[% endif %] reachable |
+[% endif %]
+
+## Test it
+
+```bash
+docker compose run --rm app [% if stack == "python" %]python -m pytest -p no:cacheprovider[% else %]npm test[% endif %]
+
+```
+
+## Add a dependency
+
+[% if stack == "python" %]
+With [uv](https://docs.astral.sh/uv/) installed, `uv add <package>` changes `pyproject.toml`
+and `uv.lock` together. Then start the project again with `docker compose up --build`.
+[% else %]
+`npm install <package>` changes `package.json` and `package-lock.json` together. Then
+rebuild with `docker compose up --build --renew-anon-volumes`.
+[% endif %]
+
+## Production image
+
+Build the image, which leaves out the development tools and runs as a non-root user:
+
+```bash
+docker build --target production --tag [[ name ]] .
+```
+
+Try it on your computer[% if postgres or redis %] with its services[% endif %]:
+
+```bash
+docker compose -f compose.yaml -f compose.production.yaml up --build
+```
+[% if postgres or redis %]
+
+In a real deployment, set [% if postgres %]`DATABASE_URL`[% endif %][% if postgres and redis %] and [% endif %][% if redis %]`REDIS_URL`[% endif %] yourself. The passwords in
+`compose.yaml` are only for your computer.
+[% endif %]

@@ -1,0 +1,2 @@
+# Sample applications, some of them for Python 2
+extend-exclude = ["tests/samples"]

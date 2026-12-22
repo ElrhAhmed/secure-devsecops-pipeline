@@ -1,0 +1,30 @@
+import express from "express";
+
+export function createApp([% if postgres or redis %]{ [% if postgres %]databaseIsReady[% endif %][% if postgres and redis %], [% endif %][% if redis %]cacheIsReady[% endif %] }[% endif %]) {
+  const app = express();
+  app.disable("x-powered-by");
+
+  app.get("/", (request, response) => {
+    response.json({ service: [[ name | quoted ]] });
+  });
+
+  app.get("/health", (request, response) => {
+    response.json({ status: "healthy" });
+  });
+[% if postgres or redis %]
+
+  app.get("/ready", async (request, response) => {
+    const checks = {
+[% if postgres %]
+      database: await databaseIsReady(),
+[% endif %]
+[% if redis %]
+      cache: await cacheIsReady(),
+[% endif %]
+    };
+    response.status(Object.values(checks).every(Boolean) ? 200 : 503).json(checks);
+  });
+[% endif %]
+
+  return app;
+}

@@ -1,0 +1,9 @@
+{
+  "name": "express-node10",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": "10.x" },
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "express": "4.17.1" },
+  "devDependencies": { "lodash": "4.17.21" }
+}

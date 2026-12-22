@@ -1,0 +1,23 @@
+FROM [[ runtime.image ]] AS base
+WORKDIR /app
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=3s --start-period=30s --start-interval=1s \
+    CMD ["node", "-e", "fetch('http://127.0.0.1:8000/health').then(({ ok }) => process.exit(ok ? 0 : 1), () => process.exit(1))"]
+
+FROM base AS dependencies
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
+
+FROM dependencies AS development
+RUN npm ci --no-audit --no-fund && npm cache clean --force
+COPY . .
+USER node
+CMD ["node", "--watch", "src/server.js"]
+
+FROM base AS production
+ENV NODE_ENV=production
+COPY --from=dependencies /app/node_modules ./node_modules
+COPY package.json ./
+COPY src/ ./src/
+USER node
+CMD ["node", "src/server.js"]
