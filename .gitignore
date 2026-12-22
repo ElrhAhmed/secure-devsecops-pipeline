@@ -1,6 +1,13 @@
 # Python virtual environment
 .venv/
 
+# Local project documentation
+/docs/
+*.md
+*.rst
+*.adoc
+!/README.md
+
 # Python bytecode
 __pycache__/
 *.py[cod]
