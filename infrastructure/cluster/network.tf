@@ -1,5 +1,5 @@
-# Two public subnets in two data centres. Private subnets would need a NAT
-# gateway, which costs about as much as the servers of this small cluster
+# Public subnets only. Private ones would need a NAT gateway, which costs about as
+# much as the nodes
 resource "aws_vpc" "main" {
   # checkov:skip=CKV2_AWS_11:Flow logs cost money and this cluster lives for a short time
   cidr_block           = "10.0.0.0/16"
@@ -8,7 +8,7 @@ resource "aws_vpc" "main" {
   tags = { Name = var.name }
 }
 
-# The default group allows traffic between its members. Without rules it allows nothing
+# Without rules, the default group blocks all traffic
 resource "aws_default_security_group" "main" {
   vpc_id = aws_vpc.main.id
 }
@@ -20,7 +20,7 @@ resource "aws_internet_gateway" "main" {
 }
 
 resource "aws_subnet" "public" {
-  # checkov:skip=CKV_AWS_130:Servers need a public address to reach the internet without a NAT gateway
+  # checkov:skip=CKV_AWS_130:Nodes need a public address to reach the internet without a NAT gateway
   for_each = { a = "10.0.0.0/20", b = "10.0.16.0/20" }
 
   vpc_id                  = aws_vpc.main.id
@@ -30,7 +30,7 @@ resource "aws_subnet" "public" {
 
   tags = {
     Name = "${var.name}-${each.key}"
-    # Kubernetes places the load balancer in subnets with this tag
+    # Lets Kubernetes place load balancers here
     "kubernetes.io/role/elb" = "1"
   }
 }

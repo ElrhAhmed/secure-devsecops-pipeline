@@ -22,9 +22,6 @@ node_modules/
 /app/static/
 /frontend/test-results/
 
-# Local application data
-/data/
-
 # Local environment files
 .env
 .env.*

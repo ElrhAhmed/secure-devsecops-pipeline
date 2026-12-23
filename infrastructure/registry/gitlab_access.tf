@@ -1,5 +1,3 @@
-# GitLab proves who it is with a signed token for each job, and AWS returns
-# credentials that expire. No AWS key is stored in GitLab.
 resource "aws_iam_openid_connect_provider" "gitlab" {
   url            = "https://gitlab.com"
   client_id_list = ["https://gitlab.com"]
@@ -19,7 +17,6 @@ resource "aws_iam_role" "publisher" {
       Condition = {
         StringEquals = {
           "gitlab.com:aud" = "https://gitlab.com"
-          # Only jobs on main. Merge requests and other projects are refused
           "gitlab.com:sub" = "project_path:${var.gitlab_project}:ref_type:branch:ref:main"
         }
       }
@@ -35,14 +32,13 @@ resource "aws_iam_role_policy" "publisher" {
     Version = "2012-10-17"
     Statement = [
       {
-        # Signing in to ECR can't be limited to one repository
+        # AWS can't limit this action to one repository
         Sid      = "SignIn"
         Effect   = "Allow"
         Action   = "ecr:GetAuthorizationToken"
         Resource = "*"
       },
       {
-        # Push and read in this repository. Deleting isn't allowed
         Sid    = "Publish"
         Effect = "Allow"
         Action = [

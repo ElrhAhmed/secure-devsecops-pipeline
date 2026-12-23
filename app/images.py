@@ -64,7 +64,6 @@ def _load_runtime(stack: Stack, version: str, data: dict) -> Runtime:
     )
 
 
-# Oldest version first.
 RUNTIMES = {
     stack: {
         version: _load_runtime(stack, version, data)

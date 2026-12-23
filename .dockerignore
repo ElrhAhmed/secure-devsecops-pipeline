@@ -1,39 +1,13 @@
-# Python environment
-.venv/
-__pycache__/
-*.pyc
-.pytest_cache/
+*
+!app/
+!frontend/
+!requirements.txt
 
-# Git metadata
-.git/
-.gitignore
-
-# Secrets and environment files
-.env
-.env.*
-!.env.example
-*.pem
-*.key
-
-# Infrastructure state
-.terraform/
-*.tfstate
-*.tfstate.*
-*.tfvars
-*.tfvars.json
-*.tfplan
-
-# Local development files
-.vscode/
-.idea/
-.DS_Store
-
-# Test artifacts
-.coverage
-htmlcov/
-
-# Built or installed inside the image
-**/node_modules/
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
 **/__pycache__/
+**/node_modules/
 app/static/
 frontend/test-results/

@@ -11,7 +11,6 @@ resource "aws_iam_role" "node" {
   })
 }
 
-# Join the cluster, give addresses to the containers, and download images
 resource "aws_iam_role_policy_attachment" "node" {
   for_each = toset([
     "AmazonEKSWorkerNodePolicy",
@@ -23,7 +22,7 @@ resource "aws_iam_role_policy_attachment" "node" {
   policy_arn = "arn:aws:iam::aws:policy/${each.value}"
 }
 
-# One network hop: containers can't reach the credentials of their server
+# With one network hop, containers can't reach the credentials of their node
 resource "aws_launch_template" "node" {
   name_prefix = "${var.name}-"
 
