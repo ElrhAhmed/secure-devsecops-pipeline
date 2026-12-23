@@ -1,0 +1,103 @@
+@font-face {
+  font-family: Archivo;
+  src: url("../fonts/archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Commit Mono";
+  src: url("../fonts/commit-mono.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  --page: #fff;
+  --page-soft: #f3f5f2;
+  --rule: #d9ded8;
+  --control-rule: #7d8986;
+
+  --ink: #14201e;
+  --ink-soft: #475551;
+  --ink-faint: #5b6864;
+
+  /* In the workbench, yellow marks only what just changed. */
+  --mark: #ffe34d;
+  --mark-ink: #14201e;
+  --mark-line: #fff3ad;
+  --removed-line: #ebe5e2;
+
+  --problem: #a8231b;
+  --problem-soft: #fbecea;
+
+  --code-keyword: #8b2a6b;
+  --code-string: #17653f;
+  --code-number: #8a420b;
+  --code-name: #1c5474;
+
+  --shadow: 0 1px 2px rgb(20 32 30 / 10%), 0 16px 48px rgb(20 32 30 / 22%);
+  --backdrop: rgb(20 32 30 / 45%);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --page: #171c1b;
+  --page-soft: #1f2524;
+  --rule: #353e3c;
+  --control-rule: #7e8b87;
+
+  --ink: #eef2ee;
+  --ink-soft: #b9c4bf;
+  --ink-faint: #a9b5b0;
+
+  --mark: #e9cd3a;
+  --mark-line: #453f18;
+  --removed-line: #2c2f2e;
+
+  --problem: #ffab9f;
+  --problem-soft: #3b2422;
+
+  --code-keyword: #e8a9d2;
+  --code-string: #9bd6af;
+  --code-number: #efb884;
+  --code-name: #9fd0ea;
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 16px 48px rgb(0 0 0 / 55%);
+  --backdrop: rgb(6 9 8 / 65%);
+}
+
+:root {
+  --sans: Archivo, system-ui, sans-serif;
+  --mono: "Commit Mono", ui-monospace, monospace;
+
+  --text-s: 13px;
+  --text-m: 14px;
+  --text-l: 17px;
+  --title-s: 18px;
+  --title-m: 24px;
+  --title-l: clamp(27px, 3vw, 42px);
+  --title-xl: clamp(36px, 5.6vw, 84px);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 28px;
+  --space-7: 44px;
+  --space-8: 72px;
+  --space-9: 112px;
+  --gutter: clamp(20px, 4vw, 64px);
+
+  --radius: 4px;
+  --header: 56px;
+
+  --quick: 120ms;
+  --normal: 200ms;
+  --slow: 340ms;
+  --settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

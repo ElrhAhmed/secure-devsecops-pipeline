@@ -1,34 +1,75 @@
-image: python:3.14-slim
+# Every job must pass before the next stage starts, and no job may fail quietly.
+# Images are pinned by digest and tools by version: a tag can be moved to another
+# image, a digest can't.
 
+default:
+  image: python:3.14.11-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76
+  # A newer commit cancels the jobs of the previous one, where GitLab's
+  # auto-cancel setting is on
+  interruptible: true
+
+# Run for merge requests and for main, not for every branch push
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
-    - when: never
 
 variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
-
-cache:
-  key:
-    files:
-      - requirements.txt
-      - requirements-dev.txt
-  paths:
-    - .cache/pip/
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PIP_ROOT_USER_ACTION: "ignore"
+  RUFF_VERSION: "0.17.4"
+  BANDIT_VERSION: "1.9.4"
+  PIP_AUDIT_VERSION: "2.10.1"
+  IMAGE: "enterprise-devsecops-pipeline:$CI_COMMIT_SHA"
 
 stages:
   - lint
   - test
   - security
+  - build
+  - container_scan
+
+# Shared by the Python jobs
+.python:
+  cache:
+    key:
+      files:
+        - requirements.txt
+        - requirements-dev.txt
+    paths:
+      - .cache/pip/
+
+# Shared by the frontend jobs. npm ci installs exactly what the lockfile says
+.node:
+  image: node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
+  cache:
+    key:
+      files:
+        - frontend/package-lock.json
+    paths:
+      - .cache/npm/
+  before_script:
+    - cd frontend
+    - npm ci --cache "$CI_PROJECT_DIR/.cache/npm" --no-audit --no-fund
 
 lint:
+  extends: .python
   stage: lint
   script:
-    - python -m pip install ruff
-    - ruff check app/ tests/
+    - python -m pip install "ruff==$RUFF_VERSION"
+    - ruff check .
+    - ruff format --check .
+
+frontend_lint:
+  extends: .node
+  stage: lint
+  script:
+    - npm run typecheck
+    - npm run lint
 
 test:
+  extends: .python
   stage: test
   script:
     - python -m pip install -r requirements-dev.txt
@@ -39,27 +80,120 @@ test:
       junit: report.xml
     paths:
       - report.xml
-    expire_in: 7 days 
+    expire_in: 7 days
 
+frontend_test:
+  extends: .node
+  stage: test
+  script:
+    - npm test
+
+# SAST: insecure patterns in our own Python code
 bandit:
+  extends: .python
   stage: security
   script:
-    - python -m pip install bandit
-    - bandit -r app/ -f json -o bandit_report.json
+    - python -m pip install "bandit==$BANDIT_VERSION"
+    # The first run only writes the report. The second one decides the result
+    - bandit -r app/ -f json -o bandit-report.json --exit-zero
+    - bandit -r app/
+  artifacts:
+    when: always
+    paths:
+      - bandit-report.json
+    expire_in: 7 days
 
+# SCA: known vulnerabilities in the locked Python packages
 sca:
+  extends: .python
   stage: security
   script:
-    - python -m pip install pip-audit
-    - python -m pip_audit -r requirements.txt
+    - python -m pip install "pip-audit==$PIP_AUDIT_VERSION"
+    - python -m pip_audit --require-hashes --disable-pip -r requirements.txt
 
+# SCA: the same check for the frontend packages, build tools included
+frontend_sca:
+  extends: .node
+  stage: security
+  before_script:
+    - cd frontend
+  script:
+    - npm audit --audit-level=high
+
+# Secrets, in every commit and not only in the latest files
 gitleaks:
   stage: security
   image:
-    name: ghcr.io/gitleaks/gitleaks:v8.24.3
+    name: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
     entrypoint: [""]
   variables:
-    GIT_DEPTH: "0"
+    GIT_DEPTH: "0" # Fetch the full history
   script:
+    # --redact keeps a leaked secret out of the job log
     - gitleaks git --no-banner --redact --exit-code 1 .
-  
+
+.trivy:
+  image:
+    name: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+    entrypoint: [""]
+  variables:
+    # A .trivyignore file in the repository must not be able to hide findings
+    TRIVY_IGNOREFILE: "/dev/null"
+    TRIVY_SKIP_VERSION_CHECK: "true"
+
+# Insecure settings in the Dockerfile, such as running as root
+dockerfile_scan:
+  extends: .trivy
+  stage: security
+  script:
+    - trivy config --severity HIGH,CRITICAL --exit-code 1 Dockerfile
+
+docker_build:
+  stage: build
+  image: docker:29.8.2-cli@sha256:35cfcf893c20f2931f4909151b5407aaaeab711277de7ce8b8f521f095d54c32
+  # Docker-in-Docker needs a privileged runner. GitLab.com runners provide one
+  services:
+    - name: docker:29.8.2-dind@sha256:1e08cdb63405ca788aea94ef35b792d1e299607c667d33d7bcbcae1fd2611ced
+      alias: docker
+      variables:
+        HEALTHCHECK_TCP_PORT: "2376"
+  variables:
+    # Talk to the Docker service over TLS, with certificates it creates itself
+    DOCKER_HOST: "tcp://docker:2376"
+    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_CERT_PATH: "$DOCKER_TLS_CERTDIR/client"
+  before_script:
+    - docker info
+  script:
+    - docker build --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" --tag "$IMAGE" .
+    # Start the image with the restrictions of compose.yaml and wait for an answer
+    - docker run --detach --name smoke --read-only --cap-drop ALL --security-opt no-new-privileges "$IMAGE"
+    - >-
+      timeout 30 sh -c 'until docker exec smoke python -c
+      "import urllib.request as r; [r.urlopen(\"http://127.0.0.1:8000\" + p, timeout=2) for p in (\"/health\", \"/\")]"
+      2>/dev/null; do sleep 1; done'
+      || { docker logs smoke; exit 1; }
+    # Later stages use this exact file, so what is scanned is what gets released
+    - docker save --output image.tar "$IMAGE"
+  artifacts:
+    paths:
+      - image.tar
+    expire_in: 1 day
+
+# Known vulnerabilities in the finished image: system and application packages
+trivy:
+  extends: .trivy
+  stage: container_scan
+  dependencies:
+    - docker_build
+  script:
+    # The report holds every severity. Only HIGH and CRITICAL block the pipeline,
+    # also when no fix exists yet
+    - trivy image --input image.tar --scanners vuln --timeout 10m --format json --output trivy-report.json
+    - trivy convert --format table --severity HIGH,CRITICAL --exit-code 1 trivy-report.json
+  artifacts:
+    when: always
+    paths:
+      - trivy-report.json
+    expire_in: 7 days

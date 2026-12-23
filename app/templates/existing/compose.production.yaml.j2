@@ -1,0 +1,11 @@
+# Runs the production image on your computer, to try it before a release:
+#   docker compose -f [[ compose_file ]] -f compose.production.yaml up --build
+services:
+  app:
+    build:
+      target: production
+    volumes: !reset []
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

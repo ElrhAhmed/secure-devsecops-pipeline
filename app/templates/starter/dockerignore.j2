@@ -1,0 +1,15 @@
+.git
+.env
+.env.*
+*.pem
+*.key
+[% if stack == "python" %]
+.venv
+**/__pycache__
+.pytest_cache
+[% else %]
+node_modules
+[% endif %]
+compose*.yaml
+Dockerfile
+README.md

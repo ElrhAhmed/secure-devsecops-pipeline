@@ -1,0 +1,73 @@
+[% import "existing/macros.j2" as macros %]
+[% if not runtime.is_supported %]
+# Node.js [[ runtime.version ]] no longer gets security fixes. The application needs this version.
+[% endif %]
+FROM [[ runtime.image ]] AS base
+ENV PATH=/app/node_modules/.bin:$PATH[% if port %] \
+    PORT=[[ port ]][% endif %]
+
+WORKDIR /app
+[% if runtime_packages or build_packages %]
+[[ macros.use_archive(runtime) -]]
+[% endif %]
+[% if runtime_packages %]
+[[ macros.install_packages(runtime_packages) -]]
+[% endif %]
+[[ macros.service_port(port, health_command) -]]
+[% if use_init %]
+# Passes stop signals on, which a container's first process otherwise ignores
+ENTRYPOINT ["tini", "--"]
+[% endif %]
+
+FROM base AS dependencies
+[% if build_packages %]
+[[ macros.install_packages(build_packages) -]]
+[% endif %]
+[% if install.tool %]
+RUN npm install --global --force [[ install.tool ]]
+[% endif %]
+[% if install.tool and install.tool.startswith("@yarnpkg") %]
+ENV YARN_ENABLE_GLOBAL_CACHE=false \
+    YARN_IGNORE_PATH=1 \
+    YARN_NODE_LINKER=node-modules
+[% endif %]
+[% if needs_source %]
+# The install needs the whole project, so any change repeats it
+COPY . .
+[% else %]
+[% for copy in copies %]
+[[ copy ]]
+[% endfor %]
+[% endif %]
+RUN [[ install.command ]]
+
+FROM dependencies AS development
+COPY . .
+# Development servers keep their cache here
+RUN mkdir -p node_modules && chown node:node node_modules
+USER node
+CMD [[ dev_command | quoted ]]
+
+FROM dependencies AS build
+COPY . .
+[% if build_command %]
+RUN [[ build_command ]]
+[% endif %]
+[% if static_folder %]
+
+FROM [[ images.nginx ]] AS production
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build [[ ("/app/" ~ static_folder) | quoted if " " in static_folder else "/app/" ~ static_folder ]] /usr/share/nginx/html
+EXPOSE [[ port ]]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --start-interval=2s \
+    CMD ["curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1:[[ port ]]/"]
+[% else %]
+RUN [[ install.prune ]]
+
+FROM base AS production
+ENV NODE_ENV=production
+COPY --from=build /app ./
+[[ macros.own_folders(writable_folders) -]]
+USER node
+CMD [[ start_command | quoted ]]
+[% endif %]
