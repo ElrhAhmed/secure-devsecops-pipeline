@@ -1,0 +1,57 @@
+# The mock stands in for AWS, so these tests need no account and create nothing
+mock_provider "aws" {
+  mock_resource "aws_ecr_repository" {
+    defaults = {
+      arn = "arn:aws:ecr:eu-west-3:123456789012:repository/tenon"
+    }
+  }
+  mock_resource "aws_iam_openid_connect_provider" {
+    defaults = {
+      arn = "arn:aws:iam::123456789012:oidc-provider/gitlab.com"
+    }
+  }
+}
+
+run "published_images_cannot_change" {
+  assert {
+    condition     = aws_ecr_repository.app.image_tag_mutability == "IMMUTABLE"
+    error_message = "A published tag could be overwritten."
+  }
+}
+
+run "only_main_can_publish" {
+  assert {
+    condition = jsondecode(aws_iam_role.publisher.assume_role_policy).Statement[0].Condition == {
+      StringEquals = {
+        "gitlab.com:aud" = "https://gitlab.com"
+        "gitlab.com:sub" = "project_path:ElrhAhmed/enterprise-devsecops-pipeline:ref_type:branch:ref:main"
+      }
+    }
+    error_message = "Something other than the main branch of this project could publish."
+  }
+}
+
+run "publisher_is_limited_to_one_repository" {
+  assert {
+    condition = alltrue([
+      for s in jsondecode(aws_iam_role_policy.publisher.policy).Statement :
+      s.Resource == aws_ecr_repository.app.arn || s.Action == "ecr:GetAuthorizationToken"
+    ])
+    error_message = "The role reaches more than its own repository."
+  }
+
+  assert {
+    condition     = !can(regex("Delete|ecr:\\*", aws_iam_role_policy.publisher.policy))
+    error_message = "The role can delete images."
+  }
+}
+
+run "wildcard_project_is_refused" {
+  command = plan
+
+  variables {
+    gitlab_project = "ElrhAhmed/*"
+  }
+
+  expect_failures = [var.gitlab_project]
+}
