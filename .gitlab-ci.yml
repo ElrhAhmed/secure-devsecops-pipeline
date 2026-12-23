@@ -6,6 +6,7 @@ stages:
   - security
   - build
   - container_scan
+  - plan
   - publish
   - deploy
 
@@ -59,7 +60,7 @@ variables:
     TRIVY_SKIP_VERSION_CHECK: "true"
 
 # AWS checks the GitLab token and returns temporary credentials.
-# AWS_ROLE_ARN, AWS_DEPLOY_ROLE_ARN and ECR_REPOSITORY are protected CI/CD variables
+# The role ARNs and ECR_REPOSITORY are protected CI/CD variables
 .aws:
   image: alpine:3.25.1
   interruptible: false
@@ -226,6 +227,28 @@ trivy:
     paths:
       - trivy-report.json
     expire_in: 7 days
+
+# Shows what would change on AWS. Applying it is a manual step
+terraform_plan:
+  extends: .aws
+  stage: plan
+  image:
+    name: hashicorp/terraform:1.17.3
+    entrypoint: [""]
+  dependencies: []
+  variables:
+    TF_HTTP_USERNAME: "gitlab-ci-token"
+    TF_HTTP_PASSWORD: "$CI_JOB_TOKEN"
+  parallel:
+    matrix:
+      - FOLDER: [registry, cluster]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $AWS_PLAN_ROLE_ARN'
+  script:
+    - export AWS_ROLE_ARN="$AWS_PLAN_ROLE_ARN"
+    - cd "infrastructure/$FOLDER"
+    - terraform init -input=false -lockfile=readonly
+    - terraform plan -input=false -lock=false
 
 publish:
   extends: .aws
