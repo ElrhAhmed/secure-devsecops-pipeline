@@ -21,6 +21,7 @@ variables:
   RUFF_VERSION: "0.17.4"
   BANDIT_VERSION: "1.9.4"
   PIP_AUDIT_VERSION: "2.10.1"
+  CHECKOV_VERSION: "3.4.15"
   IMAGE: "enterprise-devsecops-pipeline:$CI_COMMIT_SHA"
 
 stages:
@@ -67,6 +68,20 @@ frontend_lint:
   script:
     - npm run typecheck
     - npm run lint
+
+# Needs no AWS account: the tests run against a simulated one
+terraform:
+  stage: lint
+  image:
+    name: hashicorp/terraform:1.17.3@sha256:6d6999dfef9c3b8c2e2b34bd13cd8c5f856b17565933d505c62add4893891a0f
+    entrypoint: [""]
+  script:
+    - cd infrastructure/terraform
+    - terraform fmt -check -recursive
+    # readonly: fail if the provider doesn't match the checksums in the lock file
+    - terraform init -backend=false -input=false -lockfile=readonly
+    - terraform validate
+    - terraform test
 
 test:
   extends: .python
@@ -147,6 +162,14 @@ dockerfile_scan:
   stage: security
   script:
     - trivy config --severity HIGH,CRITICAL --exit-code 1 Dockerfile
+
+# Insecure settings in the AWS resources
+checkov:
+  extends: .python
+  stage: security
+  script:
+    - python -m pip install "checkov==$CHECKOV_VERSION"
+    - checkov --directory infrastructure/terraform --framework terraform --compact
 
 docker_build:
   stage: build

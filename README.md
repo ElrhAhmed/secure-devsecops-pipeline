@@ -1,18 +1,51 @@
-# Tenon
+# Enterprise DevSecOps Pipeline
 
-Tenon puts Python and Node.js applications in Docker. It works for a new project and for
-one that already exists, including old ones.
+A GitLab CI/CD pipeline that checks an application for bugs and security problems before
+its image can be released. The application is [Tenon](#the-application-tenon), a web tool that
+puts Python and Node.js projects in Docker.
 
-- **New project:** choose a language and services, read the files, download a small
-  application that runs with `docker compose up`.
-- **Existing project:** choose its folder. Tenon reads how the project runs and names the
-  file and line behind each answer. You correct what is wrong, then download a Dockerfile,
-  a Compose file and a `.dockerignore`.
-- **Existing Docker files:** each problem is explained and, where possible, fixed. You see
-  the change and can decline it.
+```mermaid
+flowchart LR
+    A[Merge request] --> B[Lint] --> C[Test] --> D[Security] --> E[Build image] --> F[Scan image]
+    F -.-> G[Publish to ECR] -.-> H[Deploy with Helm]
+```
 
-It covers Python 2.7 and 3.6 to 3.14, Node.js 8 to 26 (even versions), and PostgreSQL,
-MySQL and Redis for local work.
+Solid arrows work today. Dotted arrows are planned.
+
+## Pipeline
+
+It runs on every merge request and on `main`. A failed job stops it.
+
+| Stage | What it checks |
+|---|---|
+| `lint` | Python style with Ruff, TypeScript types and ESLint, Terraform format and tests |
+| `test` | Backend tests with pytest, frontend tests with Vitest |
+| `security` | Python code with Bandit, packages with pip-audit and `npm audit`, the full Git history with Gitleaks, the Dockerfile with Trivy, the AWS resources with Checkov |
+| `build` | Builds the image, starts it and requests a page |
+| `container_scan` | Scans that same image with Trivy. HIGH and CRITICAL findings block it, even without a fix |
+
+No AWS key is stored in GitLab. The Terraform code describes a role that only the pipeline of
+`main` can use, with temporary credentials.
+
+| Part | Status |
+|---|---|
+| Checks, image build and image scan | Working |
+| AWS registry with Terraform | Written and tested, not created yet |
+| Publishing to ECR | Planned |
+| Kubernetes and Helm, with health check and rollback | Planned |
+
+## Find your way around
+
+| Path | Content |
+|---|---|
+| `.gitlab-ci.yml` | The pipeline |
+| `Dockerfile` | The image that is scanned and released |
+| `compose.yaml` | Runs the application on your computer |
+| `infrastructure/terraform/` | The AWS registry and who may publish to it |
+| `app/` | Backend, in Python with FastAPI |
+| `frontend/` | Interface, in TypeScript with React |
+| `tests/` | Backend tests and sample projects |
+| `scripts/` | Refresh the pinned versions |
 
 ## Run it
 
@@ -38,7 +71,23 @@ python -m venv .venv
 
 Open <http://localhost:8000>.
 
-## Settings
+## The application: Tenon
+
+Tenon puts Python and Node.js applications in Docker. It works for a new project and for
+one that already exists, including old ones.
+
+- **New project:** choose a language and services, read the files, download a small
+  application that runs with `docker compose up`.
+- **Existing project:** choose its folder. Tenon reads how the project runs and names the
+  file and line behind each answer. You correct what is wrong, then download a Dockerfile,
+  a Compose file and a `.dockerignore`.
+- **Existing Docker files:** each problem is explained and, where possible, fixed. You see
+  the change and can decline it.
+
+It covers Python 2.7 and 3.6 to 3.14, Node.js 8 to 26 (even versions), and PostgreSQL,
+MySQL and Redis for local work.
+
+### Settings
 
 Set these as environment variables or in a `.env` file.
 
@@ -47,7 +96,7 @@ Set these as environment variables or in a `.env` file.
 | `APP_NAME` | `Tenon` | The name shown in the interface |
 | `LOCAL_PROJECTS` | not set | Turns on the build check for projects in this folder |
 
-### Build check
+#### Build check
 
 With `LOCAL_PROJECTS=/home/me/projects`, a "Build and test" button appears. It copies the
 project to a temporary folder, builds the production image, starts it, waits for the health
@@ -57,7 +106,7 @@ This **runs the project's code**. Use it only on your own computer, and never se
 server that other people can reach. The server accepts these requests only through
 `localhost`.
 
-## What is sent and stored
+### What is sent and stored
 
 The browser picks the files that the detection needs: package lists, the first lines of
 lockfiles, version files, Docker files and likely entry files. It leaves out `.env` files,
@@ -67,7 +116,7 @@ one of them is therefore sent too.
 
 The server checks the files again, only parses them, and stores nothing.
 
-## How the code is organized
+### Inside the application
 
 | Path | Content |
 |---|---|
@@ -77,7 +126,6 @@ The server checks the files again, only parses them, and stores nothing.
 | `app/checks.py` | The local build check |
 | `app/templates/` | Templates for every generated file |
 | `app/data/images.json` | Pinned base images and the end of support of each version |
-| `frontend/` | React interface, built into `app/static/` |
 
 Detection and generation don't depend on the web server, so another interface can use them.
 
@@ -108,20 +156,6 @@ python -m scripts.update_locks           # lockfiles of new projects, needs uv a
 
 Tenon's own Python packages are listed in `requirements.in` and `requirements-dev.in`. After
 a change there, run the command at the top of `requirements.txt` and `requirements-dev.txt`.
-
-## Pipeline
-
-GitLab CI runs on every merge request and on `main`. A failed job stops the pipeline.
-
-| Stage | What it checks |
-|---|---|
-| `lint` | Python style with Ruff, TypeScript types and ESLint |
-| `test` | Backend tests with pytest, frontend tests with Vitest |
-| `security` | Python code with Bandit, packages with pip-audit and `npm audit`, the full Git history with Gitleaks, the Dockerfile with Trivy |
-| `build` | Builds the image, starts it and requests a page |
-| `container_scan` | Scans that same image with Trivy. HIGH and CRITICAL findings block it, even without a fix |
-
-The image isn't published or deployed yet.
 
 ## Licence
 
