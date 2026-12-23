@@ -8,8 +8,7 @@ terraform {
     }
   }
 
-  # GitLab stores and locks the state. It never goes into Git.
-  # Sign in with TF_HTTP_USERNAME and TF_HTTP_PASSWORD (a GitLab access token)
+  # Needs a GitLab access token in TF_HTTP_USERNAME and TF_HTTP_PASSWORD
   backend "http" {
     address        = "https://gitlab.com/api/v4/projects/88680893/terraform/state/aws"
     lock_address   = "https://gitlab.com/api/v4/projects/88680893/terraform/state/aws/lock"

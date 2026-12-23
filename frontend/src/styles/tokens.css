@@ -78,7 +78,6 @@
   --text-m: 14px;
   --text-l: 17px;
   --title-s: 18px;
-  --title-m: 24px;
   --title-l: clamp(27px, 3vw, 42px);
   --title-xl: clamp(36px, 5.6vw, 84px);
 

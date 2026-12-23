@@ -15,7 +15,7 @@ variable "gitlab_project" {
   type        = string
   default     = "ElrhAhmed/enterprise-devsecops-pipeline"
 
-  # A wildcard here would let other GitLab projects publish
+  # A wildcard would let other projects publish
   validation {
     condition     = can(regex("^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+$", var.gitlab_project))
     error_message = "Use the full path, such as group/project, without wildcards."

@@ -1,4 +1,4 @@
-# The connection to GitLab is created with the registry
+# Created in infrastructure/registry
 data "aws_iam_openid_connect_provider" "gitlab" {
   url = "https://gitlab.com"
 }
@@ -17,7 +17,6 @@ resource "aws_iam_role" "deployer" {
       Condition = {
         StringEquals = {
           "gitlab.com:aud" = "https://gitlab.com"
-          # Only jobs on main. Merge requests and other projects are refused
           "gitlab.com:sub" = "project_path:${var.gitlab_project}:ref_type:branch:ref:main"
         }
       }
@@ -25,7 +24,6 @@ resource "aws_iam_role" "deployer" {
   })
 }
 
-# On AWS, the role can only look up the address of this cluster
 resource "aws_iam_role_policy" "deployer" {
   name = "find-cluster"
   role = aws_iam_role.deployer.id
@@ -45,7 +43,6 @@ resource "aws_eks_access_entry" "deployer" {
   principal_arn = aws_iam_role.deployer.arn
 }
 
-# Inside the cluster, it can only change the application's own namespace
 resource "aws_eks_access_policy_association" "deployer" {
   cluster_name  = aws_eks_cluster.main.name
   principal_arn = aws_eks_access_entry.deployer.principal_arn

@@ -112,7 +112,6 @@ class Evidence(BaseModel):
 class Notice(BaseModel):
     title: str
     text: str
-    is_warning: bool = True
 
 
 class Detection(BaseModel):

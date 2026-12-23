@@ -1,4 +1,4 @@
-# The mock stands in for AWS, so these tests need no account and create nothing
+# The provider is mocked, so the tests need no AWS account
 mock_provider "aws" {
   mock_resource "aws_iam_role" {
     defaults = { arn = "arn:aws:iam::123456789012:role/mock" }
@@ -41,12 +41,12 @@ run "deployer_is_limited_to_its_namespace" {
   }
 }
 
-run "containers_cannot_reach_server_credentials" {
+run "containers_cannot_reach_node_credentials" {
   assert {
     condition = (
       aws_launch_template.node.metadata_options[0].http_tokens == "required" &&
       aws_launch_template.node.metadata_options[0].http_put_response_hop_limit == 1
     )
-    error_message = "A container could take over the rights of its server."
+    error_message = "A container could take over the rights of its node."
   }
 }
