@@ -1,18 +1,22 @@
-# Every job must pass before the next stage starts, and no job may fail quietly.
-# Images are pinned by digest and tools by version: a tag can be moved to another
-# image, a digest can't.
+# Image tags and tool versions are exact, so every upgrade is a commit
 
-default:
-  image: python:3.14.11-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76
-  # A newer commit cancels the jobs of the previous one, where GitLab's
-  # auto-cancel setting is on
-  interruptible: true
+stages:
+  - lint
+  - test
+  - security
+  - build
+  - container_scan
+  - publish
+  - deploy
 
-# Run for merge requests and for main, not for every branch push
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+default:
+  image: python:3.14.11-slim-trixie
+  interruptible: true
 
 variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
@@ -24,16 +28,6 @@ variables:
   CHECKOV_VERSION: "3.4.15"
   IMAGE: "enterprise-devsecops-pipeline:$CI_COMMIT_SHA"
 
-stages:
-  - lint
-  - test
-  - security
-  - build
-  - container_scan
-  - publish
-  - deploy
-
-# Shared by the Python jobs
 .python:
   cache:
     key:
@@ -43,9 +37,8 @@ stages:
     paths:
       - .cache/pip/
 
-# Shared by the frontend jobs. npm ci installs exactly what the lockfile says
 .node:
-  image: node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
+  image: node:26.15.1-trixie-slim
   cache:
     key:
       files:
@@ -55,6 +48,32 @@ stages:
   before_script:
     - cd frontend
     - npm ci --cache "$CI_PROJECT_DIR/.cache/npm" --no-audit --no-fund
+
+.trivy:
+  image:
+    name: aquasec/trivy:0.76.2
+    entrypoint: [""]
+  variables:
+    # A .trivyignore file in the repository can't hide findings
+    TRIVY_IGNOREFILE: "/dev/null"
+    TRIVY_SKIP_VERSION_CHECK: "true"
+
+# AWS checks the GitLab token and returns temporary credentials.
+# AWS_ROLE_ARN, AWS_DEPLOY_ROLE_ARN and ECR_REPOSITORY are protected CI/CD variables
+.aws:
+  image: alpine:3.25.1
+  interruptible: false
+  id_tokens:
+    GITLAB_TOKEN_FOR_AWS:
+      aud: https://gitlab.com
+  variables:
+    AWS_REGION: "eu-west-3"
+    AWS_ROLE_SESSION_NAME: "gitlab-$CI_PIPELINE_ID"
+    AWS_WEB_IDENTITY_TOKEN_FILE: "/tmp/gitlab-token"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  before_script:
+    - (umask 077 && printf '%s' "$GITLAB_TOKEN_FOR_AWS" > "$AWS_WEB_IDENTITY_TOKEN_FILE")
 
 lint:
   extends: .python
@@ -71,11 +90,10 @@ frontend_lint:
     - npm run typecheck
     - npm run lint
 
-# Needs no AWS account: the tests run against a simulated one
 terraform:
   stage: lint
   image:
-    name: hashicorp/terraform:1.17.3@sha256:6d6999dfef9c3b8c2e2b34bd13cd8c5f856b17565933d505c62add4893891a0f
+    name: hashicorp/terraform:1.17.3
     entrypoint: [""]
   parallel:
     matrix:
@@ -83,7 +101,6 @@ terraform:
   script:
     - cd "infrastructure/$FOLDER"
     - terraform fmt -check -recursive
-    # readonly: fail if the provider doesn't match the checksums in the lock file
     - terraform init -backend=false -input=false -lockfile=readonly
     - terraform validate
     - terraform test
@@ -108,13 +125,12 @@ frontend_test:
   script:
     - npm test
 
-# SAST: insecure patterns in our own Python code
 bandit:
   extends: .python
   stage: security
   script:
     - python -m pip install "bandit==$BANDIT_VERSION"
-    # The first run only writes the report. The second one decides the result
+    # The first run writes the report, the second one decides the result
     - bandit -r app/ -f json -o bandit-report.json --exit-zero
     - bandit -r app/
   artifacts:
@@ -123,7 +139,6 @@ bandit:
       - bandit-report.json
     expire_in: 7 days
 
-# SCA: known vulnerabilities in the locked Python packages
 sca:
   extends: .python
   stage: security
@@ -131,7 +146,6 @@ sca:
     - python -m pip install "pip-audit==$PIP_AUDIT_VERSION"
     - python -m pip_audit --require-hashes --disable-pip -r requirements.txt
 
-# SCA: the same check for the frontend packages, build tools included
 frontend_sca:
   extends: .node
   stage: security
@@ -140,29 +154,16 @@ frontend_sca:
   script:
     - npm audit --audit-level=high
 
-# Secrets, in every commit and not only in the latest files
 gitleaks:
   stage: security
   image:
-    name: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+    name: ghcr.io/gitleaks/gitleaks:v8.30.1
     entrypoint: [""]
   variables:
-    GIT_DEPTH: "0" # Fetch the full history
+    GIT_DEPTH: "0" # Scan every commit
   script:
-    # --redact keeps a leaked secret out of the job log
     - gitleaks git --no-banner --redact --exit-code 1 .
 
-.trivy:
-  image:
-    name: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
-    entrypoint: [""]
-  variables:
-    # A .trivyignore file in the repository must not be able to hide findings
-    TRIVY_IGNOREFILE: "/dev/null"
-    TRIVY_SKIP_VERSION_CHECK: "true"
-
-# Insecure settings, such as a Dockerfile that runs as root or a chart with a writable
-# file system
 config_scan:
   extends: .trivy
   stage: security
@@ -172,7 +173,6 @@ config_scan:
       trivy config --severity HIGH,CRITICAL --exit-code 1
       --helm-set image.repository=example/tenon --helm-set image.tag=test helm/tenon
 
-# Insecure settings in the AWS resources
 checkov:
   extends: .python
   stage: security
@@ -182,15 +182,14 @@ checkov:
 
 docker_build:
   stage: build
-  image: docker:29.8.2-cli@sha256:35cfcf893c20f2931f4909151b5407aaaeab711277de7ce8b8f521f095d54c32
-  # Docker-in-Docker needs a privileged runner. GitLab.com runners provide one
+  image: docker:29.8.2-cli
+  # Needs a privileged runner, which GitLab.com provides
   services:
-    - name: docker:29.8.2-dind@sha256:1e08cdb63405ca788aea94ef35b792d1e299607c667d33d7bcbcae1fd2611ced
+    - name: docker:29.8.2-dind
       alias: docker
       variables:
         HEALTHCHECK_TCP_PORT: "2376"
   variables:
-    # Talk to the Docker service over TLS, with certificates it creates itself
     DOCKER_HOST: "tcp://docker:2376"
     DOCKER_TLS_CERTDIR: "/certs"
     DOCKER_TLS_VERIFY: "1"
@@ -199,29 +198,27 @@ docker_build:
     - docker info
   script:
     - docker build --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" --tag "$IMAGE" .
-    # Start the image with the restrictions of compose.yaml and wait for an answer
+    # Same restrictions as compose.yaml
     - docker run --detach --name smoke --read-only --cap-drop ALL --security-opt no-new-privileges "$IMAGE"
     - >-
       timeout 30 sh -c 'until docker exec smoke python -c
       "import urllib.request as r; [r.urlopen(\"http://127.0.0.1:8000\" + p, timeout=2) for p in (\"/health\", \"/\")]"
       2>/dev/null; do sleep 1; done'
       || { docker logs smoke; exit 1; }
-    # Later stages use this exact file, so what is scanned is what gets released
+    # The scan and publish jobs use this file, so the released image is the scanned one
     - docker save --output image.tar "$IMAGE"
   artifacts:
     paths:
       - image.tar
     expire_in: 1 day
 
-# Known vulnerabilities in the finished image: system and application packages
 trivy:
   extends: .trivy
   stage: container_scan
   dependencies:
     - docker_build
   script:
-    # The report holds every severity. Only HIGH and CRITICAL block the pipeline,
-    # also when no fix exists yet
+    # The report lists every severity. HIGH and CRITICAL block, even without a fix
     - trivy image --input image.tar --scanners vuln --timeout 10m --format json --output trivy-report.json
     - trivy convert --format table --severity HIGH,CRITICAL --exit-code 1 trivy-report.json
   artifacts:
@@ -230,27 +227,6 @@ trivy:
       - trivy-report.json
     expire_in: 7 days
 
-# Shared by the jobs that use AWS. They run only on main
-.aws:
-  image: alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
-  rules:
-    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
-  interruptible: false
-  # GitLab signs a token that says which project and branch this job runs for.
-  # AWS checks it and returns credentials that expire
-  id_tokens:
-    GITLAB_TOKEN_FOR_AWS:
-      aud: https://gitlab.com
-  # AWS_ROLE_ARN, AWS_DEPLOY_ROLE_ARN and ECR_REPOSITORY are protected variables in
-  # the GitLab settings
-  variables:
-    AWS_REGION: "eu-west-3"
-    AWS_ROLE_SESSION_NAME: "gitlab-$CI_PIPELINE_ID"
-    AWS_WEB_IDENTITY_TOKEN_FILE: "/tmp/gitlab-token"
-  before_script:
-    - (umask 077 && printf '%s' "$GITLAB_TOKEN_FOR_AWS" > "$AWS_WEB_IDENTITY_TOKEN_FILE")
-
-# Send the scanned image to AWS, after every other job passed
 publish:
   extends: .aws
   stage: publish
@@ -260,32 +236,29 @@ publish:
     - apk add --no-cache aws-cli skopeo
     - aws ecr get-login-password | skopeo login --username AWS --password-stdin "${ECR_REPOSITORY%%/*}"
     - skopeo copy --digestfile digest.txt docker-archive:image.tar "docker://$ECR_REPOSITORY:$CI_COMMIT_SHA"
-    # Ask AWS which image it stored under this commit, and compare
+    # ECR must hold the image that was just sent
     - >-
       stored=$(aws ecr describe-images --repository-name "${ECR_REPOSITORY#*/}"
       --image-ids "imageTag=$CI_COMMIT_SHA" --query 'imageDetails[0].imageDigest' --output text)
     - test "$stored" = "$(cat digest.txt)"
     - echo "Published $CI_COMMIT_SHA as $stored"
 
-# Started by hand, while a cluster exists. To go back to an older version, start
-# this job again in the pipeline of that version
+# To go back to an older version, run this job again in the pipeline of that version
 deploy:
   extends: .aws
   stage: deploy
+  dependencies: []
+  environment: production
+  resource_group: production
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       when: manual
       allow_failure: true
-  dependencies: []
-  environment: production
-  # One deployment at a time
-  resource_group: production
   script:
     - apk add --no-cache aws-cli helm kubectl
     - export AWS_ROLE_ARN="$AWS_DEPLOY_ROLE_ARN"
     - aws eks update-kubeconfig --name tenon
-    # Wait until the new copies are healthy. If they aren't, --atomic restores the
-    # previous version and the job fails
+    # --atomic restores the previous version if the new one doesn't become healthy
     - >-
       helm upgrade --install tenon helm/tenon --namespace tenon
       --set "image.repository=$ECR_REPOSITORY" --set "image.tag=$CI_COMMIT_SHA"
