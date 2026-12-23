@@ -1,0 +1,75 @@
+[% import "existing/macros.j2" as macros %]
+[% if not runtime.is_supported %]
+# Python [[ runtime.version ]] no longer gets security fixes. The application needs this version.
+[% endif %]
+[% if manager == "uv" %]
+FROM [[ images.uv ]] AS uv
+
+[% endif %]
+FROM [[ runtime.image ]] AS base
+ENV PATH=/venv/bin:$PATH \
+[% if port %]
+    PORT=[[ port ]] \
+[% endif %]
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+WORKDIR /app
+[% if runtime_packages or build_packages %]
+[[ macros.use_archive(runtime) -]]
+[% endif %]
+[% if runtime_packages %]
+[[ macros.install_packages(runtime_packages) -]]
+[% endif %]
+RUN useradd --uid 1000 --create-home app
+[[ macros.service_port(port, health_command) -]]
+[% if use_init %]
+# Passes stop signals on, which a container's first process otherwise ignores
+ENTRYPOINT ["tini", "--"]
+[% endif %]
+
+FROM base AS dependencies
+[% if build_packages %]
+[[ macros.install_packages(build_packages) -]]
+[% endif %]
+[% if install.tool %]
+RUN pip install --no-cache-dir [[ install.tool ]]
+[% endif %]
+[% if manager == "uv" %]
+COPY --from=uv /uv /usr/local/bin/uv
+ENV UV_LINK_MODE=copy \
+    UV_NO_CACHE=1 \
+    UV_PROJECT_ENVIRONMENT=/venv \
+    UV_PYTHON_DOWNLOADS=never
+[% else %]
+# Outside /app, so that mounting the source code there doesn't hide it
+RUN [[ install.create ]]
+ENV PIP_NO_CACHE_DIR=1 \
+    VIRTUAL_ENV=/venv
+[% endif %]
+[% if needs_source %]
+# The install needs the whole project, so any change repeats it
+COPY . .
+[% else %]
+[% for copy in copies %]
+[[ copy ]]
+[% endfor %]
+[% endif %]
+[% if install.command %]
+RUN [[ install.command ]]
+[% endif %]
+
+FROM base AS development
+COPY --from=dependencies /venv /venv
+COPY . .
+USER 1000
+CMD [[ dev_command | quoted ]]
+
+FROM base AS production
+COPY --from=dependencies /venv /venv
+COPY . .
+[% if build_command %]
+RUN [[ build_command ]]
+[% endif %]
+[[ macros.own_folders(writable_folders) -]]
+USER 1000
+CMD [[ start_command | quoted ]]

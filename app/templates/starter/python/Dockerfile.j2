@@ -1,0 +1,33 @@
+FROM [[ uv_image ]] AS uv
+
+FROM [[ runtime.image ]] AS base
+ENV PATH=/venv/bin:$PATH \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+WORKDIR /app
+RUN useradd --uid 1000 --create-home app
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=3s --start-period=30s --start-interval=1s \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+
+FROM base AS dependencies
+COPY --from=uv /uv /usr/local/bin/uv
+# Outside /app, so that mounting the source code there doesn't hide it
+ENV UV_PROJECT_ENVIRONMENT=/venv \
+    UV_LINK_MODE=copy \
+    UV_NO_CACHE=1 \
+    UV_PYTHON_DOWNLOADS=never
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-dev
+
+FROM dependencies AS development
+RUN uv sync --locked && chown -R app:app /venv
+COPY . .
+USER 1000
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+
+FROM base AS production
+COPY --from=dependencies /venv /venv
+COPY app/ ./app/
+USER 1000
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -1,0 +1,53 @@
+[% from "services.yaml.j2" import definition %]
+# For work on your computer. The passwords below are not for a real deployment.
+services:
+  app:
+[% if own_dockerfile %]
+    build: .
+[% else %]
+    build:
+      context: .
+      target: development
+[% endif %]
+[% if port %]
+    ports:
+      - "127.0.0.1:${HOST_PORT:-[[ port ]]}:[[ port ]]"
+[% endif %]
+[% if not own_dockerfile %]
+    volumes:
+      - .:/app
+[% if stack == "node" %]
+      # Keeps the packages of the image instead of the ones on your computer
+      - /app/node_modules
+[% endif %]
+[% endif %]
+    env_file:
+      - path: .env
+        required: false
+[% if environment or port %]
+    environment:
+[% if port %]
+      PORT: "[[ port ]]"
+[% endif %]
+[% for name, value in environment.items() %]
+      [[ name ]]: [[ value | quoted ]]
+[% endfor %]
+[% endif %]
+[% if services %]
+    depends_on:
+[% for service in services %]
+      [[ service ]]:
+        condition: service_healthy
+[% endfor %]
+[% endif %]
+[% for service in services %]
+
+[[ definition(service, service_images[service]) -]]
+[% endfor %]
+[% if services %]
+
+volumes:
+[% for service in services %]
+  [[ service ]]:
+[% endfor %]
+[% endif %]

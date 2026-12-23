@@ -1,0 +1,28 @@
+[% macro use_archive(runtime) %]
+[% if runtime.suite == "buster" %]
+# This Debian release has moved to the archive
+RUN sed -i -e 's/deb.debian.org/archive.debian.org/' -e 's/security.debian.org/archive.debian.org/' \
+        -e '/buster-updates/d' /etc/apt/sources.list
+[% endif %]
+[% endmacro %]
+[% macro install_packages(packages) %]
+RUN apt-get update && \
+    apt-get install --yes --no-install-recommends [[ packages | join(" ") ]] && \
+    rm -rf /var/lib/apt/lists/*
+[% endmacro %]
+[% macro service_port(port, health_command) %]
+[% if port %]
+EXPOSE [[ port ]]
+[% endif %]
+[% if health_command %]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --start-interval=2s \
+    CMD [[ health_command | quoted ]]
+[% endif %]
+[% endmacro %]
+[% macro own_folders(folders) %]
+[% if folders %]
+# The only folders that the application can write to
+RUN mkdir -p [[ folders | map("quoted") | join(" ") ]] && \
+    chown -R 1000:1000 [[ folders | map("quoted") | join(" ") ]]
+[% endif %]
+[% endmacro %]

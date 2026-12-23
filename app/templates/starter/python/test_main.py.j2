@@ -1,0 +1,43 @@
+from fastapi.testclient import TestClient
+
+from app import main
+
+client = TestClient(main.app)
+
+
+def test_index_names_the_service():
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert response.json() == {"service": [[ name | quoted ]]}
+
+
+def test_health():
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "healthy"}
+[% if postgres or redis %]
+
+
+def test_ready_when_everything_responds(monkeypatch):
+[% if postgres %]
+    monkeypatch.setattr(main, "database_is_ready", lambda: True)
+[% endif %]
+[% if redis %]
+    monkeypatch.setattr(main, "cache_is_ready", lambda: True)
+[% endif %]
+
+    assert client.get("/ready").status_code == 200
+
+
+def test_not_ready_when_a_service_is_down(monkeypatch):
+[% if postgres %]
+    monkeypatch.setattr(main, "database_is_ready", lambda: False)
+[% endif %]
+[% if redis %]
+    monkeypatch.setattr(main, "cache_is_ready", lambda: False)
+[% endif %]
+
+    assert client.get("/ready").status_code == 503
+[% endif %]

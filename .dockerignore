@@ -31,3 +31,9 @@ __pycache__/
 # Test artifacts
 .coverage
 htmlcov/
+
+# Built or installed inside the image
+**/node_modules/
+**/__pycache__/
+app/static/
+frontend/test-results/

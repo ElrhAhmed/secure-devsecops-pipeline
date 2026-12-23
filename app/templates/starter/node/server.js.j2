@@ -1,0 +1,18 @@
+import { createApp } from "./app.js";
+[% if redis %]
+import { cacheIsReady } from "./cache.js";
+[% endif %]
+[% if postgres %]
+import { databaseIsReady } from "./database.js";
+[% endif %]
+
+const port = Number(process.env.PORT ?? 8000);
+const server = createApp([% if postgres or redis %]{ [% if postgres %]databaseIsReady[% endif %][% if postgres and redis %], [% endif %][% if redis %]cacheIsReady[% endif %] }[% endif %]).listen(port, () => {
+  console.log(`Listening on port ${port}`);
+});
+
+// Node.js doesn't stop on these signals by itself when it is a container's
+// first process.
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.on(signal, () => server.close(() => process.exit(0)));
+}

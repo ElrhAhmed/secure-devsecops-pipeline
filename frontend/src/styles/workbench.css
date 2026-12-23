@@ -1,0 +1,283 @@
+.workbench {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: var(--tree-width, 236px) minmax(0, 1fr);
+}
+
+.workbench-error {
+  position: absolute;
+  z-index: 1;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  left: var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--problem);
+  border-radius: var(--radius);
+  background: var(--problem-soft);
+  animation: rise var(--normal) var(--settle);
+}
+
+.tree {
+  padding: 10px 0;
+  overflow: auto;
+  border-right: 1px solid var(--rule);
+}
+
+.tree > * {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 27px;
+  padding-right: 14px;
+  padding-left: calc(var(--tree-inset, 16px) + var(--depth) * 14px);
+  font-size: var(--text-s);
+  white-space: nowrap;
+}
+
+.tree div {
+  color: var(--ink-faint);
+}
+
+.tree button {
+  color: var(--ink-soft);
+}
+
+.tree button:hover {
+  background: var(--page-soft);
+  color: var(--ink);
+}
+
+.tree button:focus-visible {
+  outline-offset: -2px;
+}
+
+.tree button[aria-current] {
+  background: var(--page-soft);
+  box-shadow: inset 3px 0 var(--ink);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.tree small {
+  margin-left: auto;
+  padding-left: 10px;
+  color: var(--ink-faint);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.marked {
+  margin: 0 -4px;
+  padding: 0 4px;
+  background: linear-gradient(var(--mark), var(--mark)) 0 55% / 100% 76% no-repeat;
+  color: var(--mark-ink);
+  animation: highlight var(--slow) var(--settle);
+}
+
+@keyframes highlight {
+  from {
+    background-size: 0 76%;
+  }
+}
+
+.code-pane {
+  display: flex;
+  flex-direction: column;
+}
+
+.code-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-4);
+  height: 44px;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--rule);
+}
+
+.code-path {
+  overflow: hidden;
+  font: var(--text-s) var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-status {
+  margin-left: auto;
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  white-space: nowrap;
+}
+
+/* Most updates finish sooner, and a flicker would only distract. */
+.late {
+  animation: appear 1ms 300ms both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.code-scroll {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+}
+
+.code-scroll:focus-visible {
+  outline-offset: -2px;
+}
+
+.lines {
+  min-width: max-content;
+  padding: 10px 0 28px;
+  font: var(--text-s) / 21px var(--mono);
+  tab-size: 4;
+}
+
+.lines li {
+  height: 21px;
+  padding-right: 32px;
+  overflow: clip;
+  white-space: pre;
+  counter-increment: line;
+}
+
+.lines li::before {
+  display: inline-block;
+  width: 54px;
+  padding-right: 18px;
+  color: var(--ink-faint);
+  text-align: right;
+  user-select: none;
+  content: counter(line);
+}
+
+.lines .added {
+  background: linear-gradient(var(--mark-line), var(--mark-line)) 54px 0 / calc(100% - 54px) 100% no-repeat;
+  animation:
+    open-line var(--normal) var(--settle),
+    draw-line var(--slow) calc(var(--order) * 14ms) var(--settle) backwards;
+}
+
+.lines .removed {
+  height: 0;
+  background: var(--removed-line);
+  user-select: none;
+  animation: close-line 260ms var(--settle);
+  counter-increment: none;
+}
+
+.lines .removed::before {
+  content: "−";
+}
+
+@keyframes open-line {
+  from {
+    height: 0;
+  }
+}
+
+@keyframes draw-line {
+  from {
+    background-size: 0 100%;
+  }
+}
+
+@keyframes close-line {
+  from {
+    height: 21px;
+  }
+}
+
+.keyword {
+  color: var(--code-keyword);
+}
+
+.string {
+  color: var(--code-string);
+}
+
+.number {
+  color: var(--code-number);
+}
+
+.name {
+  color: var(--code-name);
+}
+
+.comment {
+  color: var(--ink-faint);
+}
+
+.heading {
+  font-weight: 700;
+}
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  grid-column: 2;
+  gap: 11px;
+  padding: 64px var(--space-6);
+}
+
+.skeleton > span:not(.visually-hidden) {
+  height: 10px;
+  border-radius: 2px;
+  background: var(--page-soft);
+  animation: breathe 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (max-width: 1000px) {
+  .workbench {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tree {
+    display: flex;
+    padding: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+    scrollbar-width: none;
+  }
+
+  .tree div,
+  .tree small {
+    display: none;
+  }
+
+  .tree button {
+    flex: none;
+    width: auto;
+    height: 44px;
+    padding: 0 var(--space-3);
+  }
+
+  .tree button:first-of-type {
+    padding-left: var(--space-4);
+  }
+
+  .tree button[aria-current] {
+    box-shadow: inset 0 -3px var(--ink);
+  }
+
+  .skeleton {
+    grid-column: 1;
+  }
+}

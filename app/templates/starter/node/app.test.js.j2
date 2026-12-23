@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { createApp } from "../src/app.js";
+
+async function withServer([% if postgres or redis %]checks, [% endif %]run) {
+  const server = createApp([% if postgres or redis %]checks[% endif %]).listen(0);
+  await new Promise((resolve) => server.once("listening", resolve));
+  try {
+    await run(`http://127.0.0.1:${server.address().port}`);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+}
+[% if postgres or redis %]
+
+const checks = (ready) => ({
+[% if postgres %]
+  databaseIsReady: async () => ready,
+[% endif %]
+[% if redis %]
+  cacheIsReady: async () => ready,
+[% endif %]
+});
+[% endif %]
+
+test("the index names the service", async () => {
+  await withServer([% if postgres or redis %]checks(true), [% endif %]async (url) => {
+    const response = await fetch(url);
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { service: [[ name | quoted ]] });
+  });
+});
+
+test("health reports healthy", async () => {
+  await withServer([% if postgres or redis %]checks(true), [% endif %]async (url) => {
+    const response = await fetch(`${url}/health`);
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { status: "healthy" });
+  });
+});
+[% if postgres or redis %]
+
+test("ready when everything responds", async () => {
+  await withServer(checks(true), async (url) => {
+    assert.equal((await fetch(`${url}/ready`)).status, 200);
+  });
+});
+
+test("not ready when a service is down", async () => {
+  await withServer(checks(false), async (url) => {
+    assert.equal((await fetch(`${url}/ready`)).status, 503);
+  });
+});
+[% endif %]

@@ -1,0 +1,29 @@
+.git
+.dockerignore
+Dockerfile*
+docker-compose*
+compose*.yaml
+
+# Secrets
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+
+[% if stack == "python" %]
+**/__pycache__
+**/*.pyc
+.venv
+venv
+env
+.pytest_cache
+.mypy_cache
+.coverage
+[% else %]
+**/node_modules
+npm-debug.log*
+coverage
+[% endif %]
+.DS_Store
+.idea
+.vscode

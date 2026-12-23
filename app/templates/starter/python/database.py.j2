@@ -1,0 +1,12 @@
+import os
+
+import psycopg
+
+
+def database_is_ready() -> bool:
+    try:
+        with psycopg.connect(os.environ["DATABASE_URL"], connect_timeout=3) as connection:
+            connection.execute("SELECT 1")
+    except (KeyError, psycopg.Error):
+        return False
+    return True

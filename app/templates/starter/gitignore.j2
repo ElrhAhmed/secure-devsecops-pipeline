@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+[% if stack == "python" %]
+.venv/
+__pycache__/
+.pytest_cache/
+[% else %]
+node_modules/
+[% endif %]

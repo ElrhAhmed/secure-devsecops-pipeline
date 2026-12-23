@@ -1,0 +1,47 @@
+from fastapi import FastAPI[% if postgres or redis %], Response[% endif %]
+
+[% if postgres or redis %]
+
+[% endif %]
+[% if redis %]
+from app.cache import cache_is_ready
+[% endif %]
+[% if postgres %]
+from app.database import database_is_ready
+[% endif %]
+
+[% if description %]
+app = FastAPI(
+    title=[[ name | quoted ]],
+    description=[[ description | quoted ]],
+)
+[% else %]
+app = FastAPI(title=[[ name | quoted ]])
+[% endif %]
+
+
+@app.get("/")
+def index():
+    return {"service": [[ name | quoted ]]}
+
+
+@app.get("/health")
+def health():
+    return {"status": "healthy"}
+[% if postgres or redis %]
+
+
+@app.get("/ready")
+def ready(response: Response):
+    checks = {
+[% if postgres %]
+        "database": database_is_ready(),
+[% endif %]
+[% if redis %]
+        "cache": cache_is_ready(),
+[% endif %]
+    }
+    if not all(checks.values()):
+        response.status_code = 503
+    return checks
+[% endif %]

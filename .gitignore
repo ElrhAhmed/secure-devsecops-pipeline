@@ -1,6 +1,13 @@
 # Python virtual environment
 .venv/
 
+# Local project documentation
+/docs/
+*.md
+*.rst
+*.adoc
+!/README.md
+
 # Python bytecode
 __pycache__/
 *.py[cod]
@@ -9,6 +16,14 @@ __pycache__/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Frontend dependencies and build output
+node_modules/
+/app/static/
+/frontend/test-results/
+
+# Local application data
+/data/
 
 # Local environment files
 .env

@@ -1,0 +1,11 @@
+import os
+
+import redis
+
+
+def cache_is_ready() -> bool:
+    try:
+        with redis.Redis.from_url(os.environ["REDIS_URL"], socket_timeout=3) as client:
+            return client.ping()
+    except (KeyError, redis.RedisError):
+        return False

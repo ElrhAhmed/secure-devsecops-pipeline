@@ -1,0 +1,16 @@
+import pg from "pg";
+
+const pool = new pg.Pool({
+  connectionString: process.env.DATABASE_URL,
+  connectionTimeoutMillis: 3000,
+});
+pool.on("error", (error) => console.error("Database connection lost:", error.message));
+
+export async function databaseIsReady() {
+  try {
+    await pool.query("SELECT 1");
+    return true;
+  } catch {
+    return false;
+  }
+}
