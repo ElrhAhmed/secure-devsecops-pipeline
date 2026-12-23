@@ -30,6 +30,7 @@ stages:
   - security
   - build
   - container_scan
+  - publish
 
 # Shared by the Python jobs
 .python:
@@ -220,3 +221,34 @@ trivy:
     paths:
       - trivy-report.json
     expire_in: 7 days
+
+# Send the scanned image to AWS, only from main. Runs after every other job passed
+publish:
+  stage: publish
+  image: alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  interruptible: false
+  dependencies:
+    - docker_build
+  # GitLab signs a token that says which project and branch this job runs for.
+  # AWS checks it and returns credentials that expire
+  id_tokens:
+    GITLAB_TOKEN_FOR_AWS:
+      aud: https://gitlab.com
+  # AWS_ROLE_ARN and ECR_REPOSITORY are protected variables in the GitLab settings
+  variables:
+    AWS_REGION: "eu-west-3"
+    AWS_ROLE_SESSION_NAME: "gitlab-$CI_PIPELINE_ID"
+    AWS_WEB_IDENTITY_TOKEN_FILE: "/tmp/gitlab-token"
+  script:
+    - apk add --no-cache aws-cli skopeo
+    - (umask 077 && printf '%s' "$GITLAB_TOKEN_FOR_AWS" > "$AWS_WEB_IDENTITY_TOKEN_FILE")
+    - aws ecr get-login-password | skopeo login --username AWS --password-stdin "${ECR_REPOSITORY%%/*}"
+    - skopeo copy --digestfile digest.txt docker-archive:image.tar "docker://$ECR_REPOSITORY:$CI_COMMIT_SHA"
+    # Ask AWS which image it stored under this commit, and compare
+    - >-
+      stored=$(aws ecr describe-images --repository-name "${ECR_REPOSITORY#*/}"
+      --image-ids "imageTag=$CI_COMMIT_SHA" --query 'imageDetails[0].imageDigest' --output text)
+    - test "$stored" = "$(cat digest.txt)"
+    - echo "Published $CI_COMMIT_SHA as $stored"

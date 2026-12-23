@@ -7,7 +7,7 @@ puts Python and Node.js projects in Docker.
 ```mermaid
 flowchart LR
     A[Merge request] --> B[Lint] --> C[Test] --> D[Security] --> E[Build image] --> F[Scan image]
-    F -.-> G[Publish to ECR] -.-> H[Deploy with Helm]
+    F --> G[Publish to ECR] -.-> H[Deploy with Helm]
 ```
 
 Solid arrows work today. Dotted arrows are planned.
@@ -23,15 +23,16 @@ It runs on every merge request and on `main`. A failed job stops it.
 | `security` | Python code with Bandit, packages with pip-audit and `npm audit`, the full Git history with Gitleaks, the Dockerfile with Trivy, the AWS resources with Checkov |
 | `build` | Builds the image, starts it and requests a page |
 | `container_scan` | Scans that same image with Trivy. HIGH and CRITICAL findings block it, even without a fix |
+| `publish` | Only on `main`: sends that same image to AWS ECR, labelled with its commit |
 
-No AWS key is stored in GitLab. The Terraform code describes a role that only the pipeline of
-`main` can use, with temporary credentials.
+No AWS key is stored in GitLab. The `publish` job uses a role that only the pipeline of `main`
+can take on, with temporary credentials.
 
 | Part | Status |
 |---|---|
 | Checks, image build and image scan | Working |
-| AWS registry with Terraform | Written and tested, not created yet |
-| Publishing to ECR | Planned |
+| AWS registry with Terraform | Working |
+| Publishing to ECR | Working |
 | Kubernetes and Helm, with health check and rollback | Planned |
 
 ## Find your way around
