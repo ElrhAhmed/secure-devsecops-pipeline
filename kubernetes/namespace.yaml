@@ -1,5 +1,4 @@
-# Created once by an administrator, because the pipeline can't create namespaces.
-# "restricted" makes Kubernetes refuse containers that run as root or ask for extra rights
+# Applied by an administrator, because the pipeline can't create namespaces
 apiVersion: v1
 kind: Namespace
 metadata:

@@ -1,15 +1,12 @@
 resource "aws_ecr_repository" "app" {
-  # checkov:skip=CKV_AWS_136:AES-256 encryption is on. An own KMS key costs money each month and the image holds no secrets
-  name = var.repository_name
-
-  # A published tag always means the same image
+  # checkov:skip=CKV_AWS_136:AES-256 encryption is on. A customer-managed key costs money each month and the image holds no secrets
+  name                 = var.repository_name
   image_tag_mutability = "IMMUTABLE"
 
   encryption_configuration {
     encryption_type = "AES256"
   }
 
-  # A second look by AWS, after Trivy in the pipeline
   image_scanning_configuration {
     scan_on_push = true
   }

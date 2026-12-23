@@ -1,4 +1,4 @@
-# The mock stands in for AWS, so these tests need no account and create nothing
+# The provider is mocked, so the tests need no AWS account
 mock_provider "aws" {
   mock_resource "aws_ecr_repository" {
     defaults = {

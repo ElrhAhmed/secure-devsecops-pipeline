@@ -1,4 +1,4 @@
-# The pipeline sets both. There is no default, so a wrong image can't start by accident
+# Set by the pipeline
 image:
   repository: ""
   tag: ""
@@ -6,8 +6,7 @@ image:
 replicas: 2
 
 service:
-  # ClusterIP: reachable only inside the cluster, or with kubectl port-forward.
-  # LoadBalancer: AWS adds a public address, if the account may create load balancers
+  # LoadBalancer gives a public address, if the AWS account may create load balancers
   type: ClusterIP
 
 resources:
