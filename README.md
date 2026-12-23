@@ -16,6 +16,17 @@ MySQL and Redis for local work.
 
 ## Run it
 
+With Docker:
+
+```bash
+docker compose up --build
+```
+
+Open <http://localhost:8000>. If that port is taken, use `HOST_PORT=8080 docker compose up`.
+The build check described below needs Docker on the server, so it isn't available this way.
+
+### Without Docker
+
 You need Python 3.14 and Node.js 22.12 or later.
 
 ```bash
@@ -94,6 +105,23 @@ The container tests build and start every kind of new project and all projects i
 python scripts/update_images.py          # base images and support dates
 python -m scripts.update_locks           # lockfiles of new projects, needs uv and npm
 ```
+
+Tenon's own Python packages are listed in `requirements.in` and `requirements-dev.in`. After
+a change there, run the command at the top of `requirements.txt` and `requirements-dev.txt`.
+
+## Pipeline
+
+GitLab CI runs on every merge request and on `main`. A failed job stops the pipeline.
+
+| Stage | What it checks |
+|---|---|
+| `lint` | Python style with Ruff, TypeScript types and ESLint |
+| `test` | Backend tests with pytest, frontend tests with Vitest |
+| `security` | Python code with Bandit, packages with pip-audit and `npm audit`, the full Git history with Gitleaks, the Dockerfile with Trivy |
+| `build` | Builds the image, starts it and requests a page |
+| `container_scan` | Scans that same image with Trivy. HIGH and CRITICAL findings block it, even without a fix |
+
+The image isn't published or deployed yet.
 
 ## Licence
 
