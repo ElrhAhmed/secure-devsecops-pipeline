@@ -69,7 +69,16 @@ kubectl apply -f ../../kubernetes/namespace.yaml
 Save the `deployer_role_arn` output as the protected GitLab variable `AWS_DEPLOY_ROLE_ARN`, then
 start the `deploy` job in the pipeline of `main`.
 
-To delete it, remove the application first. This also removes the load balancer, which Terraform
+The application has no public address. Open it from your computer at <http://localhost:8080>:
+
+```bash
+kubectl port-forward service/tenon 8080:80 --namespace tenon
+```
+
+For a public address, set `service.type` to `LoadBalancer` in `helm/tenon/values.yaml`. New AWS
+accounts may have to ask AWS Support to allow load balancers.
+
+To delete it, remove the application first. This also removes a load balancer, which Terraform
 doesn't know about:
 
 ```bash
