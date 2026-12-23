@@ -7,7 +7,7 @@ puts Python and Node.js projects in Docker.
 ```mermaid
 flowchart LR
     A[Merge request] --> B[Lint] --> C[Test] --> D[Security] --> E[Build image] --> F[Scan image]
-    F --> G[Publish to ECR] -.-> H[Deploy with Helm]
+    F --> G[Publish to ECR] -.-> H[Deploy to EKS with Helm]
 ```
 
 Solid arrows work today. Dotted arrows are planned.
@@ -20,20 +20,21 @@ It runs on every merge request and on `main`. A failed job stops it.
 |---|---|
 | `lint` | Python style with Ruff, TypeScript types and ESLint, Terraform format and tests |
 | `test` | Backend tests with pytest, frontend tests with Vitest |
-| `security` | Python code with Bandit, packages with pip-audit and `npm audit`, the full Git history with Gitleaks, the Dockerfile with Trivy, the AWS resources with Checkov |
+| `security` | Python code with Bandit, packages with pip-audit and `npm audit`, the full Git history with Gitleaks, the Dockerfile and Helm chart with Trivy, the AWS resources with Checkov |
 | `build` | Builds the image, starts it and requests a page |
 | `container_scan` | Scans that same image with Trivy. HIGH and CRITICAL findings block it, even without a fix |
 | `publish` | Only on `main`: sends that same image to AWS ECR, labelled with its commit |
+| `deploy` | Only on `main`, started by hand: Helm installs that image on EKS and restores the previous version if the new one is unhealthy |
 
-No AWS key is stored in GitLab. The `publish` job uses a role that only the pipeline of `main`
-can take on, with temporary credentials.
+No AWS key is stored in GitLab. The `publish` and `deploy` jobs each use their own role, which
+only the pipeline of `main` can take on, with temporary credentials.
 
 | Part | Status |
 |---|---|
 | Checks, image build and image scan | Working |
 | AWS registry with Terraform | Working |
 | Publishing to ECR | Working |
-| Kubernetes and Helm, with health check and rollback | Planned |
+| EKS cluster and Helm deployment, with health check and rollback | Written and tested, not deployed yet |
 
 ## Find your way around
 
@@ -42,11 +43,39 @@ can take on, with temporary credentials.
 | `.gitlab-ci.yml` | The pipeline |
 | `Dockerfile` | The image that is scanned and released |
 | `compose.yaml` | Runs the application on your computer |
-| `infrastructure/terraform/` | The AWS registry and who may publish to it |
+| `infrastructure/registry/` | The AWS image registry and who may publish to it |
+| `infrastructure/cluster/` | The network and EKS cluster, and who may deploy to it |
+| `kubernetes/` | The namespace, created once by an administrator |
+| `helm/tenon/` | How Tenon runs on Kubernetes |
 | `app/` | Backend, in Python with FastAPI |
 | `frontend/` | Interface, in TypeScript with React |
 | `tests/` | Backend tests and sample projects |
 | `scripts/` | Refresh the pinned versions |
+
+## Create and delete the cluster
+
+The cluster costs money for every hour it exists, so it is created only when needed. You need
+an AWS sign-in, `kubectl`, `helm`, and a GitLab access token in `TF_HTTP_USERNAME` and
+`TF_HTTP_PASSWORD` for the Terraform state.
+
+```bash
+cd infrastructure/cluster
+terraform init
+terraform apply
+aws eks update-kubeconfig --region eu-west-3 --name tenon
+kubectl apply -f ../../kubernetes/namespace.yaml
+```
+
+Save the `deployer_role_arn` output as the protected GitLab variable `AWS_DEPLOY_ROLE_ARN`, then
+start the `deploy` job in the pipeline of `main`.
+
+To delete it, remove the application first. This also removes the load balancer, which Terraform
+doesn't know about:
+
+```bash
+helm uninstall tenon --namespace tenon --wait
+terraform destroy
+```
 
 ## Run it
 

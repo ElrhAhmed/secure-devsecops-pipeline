@@ -31,6 +31,7 @@ stages:
   - build
   - container_scan
   - publish
+  - deploy
 
 # Shared by the Python jobs
 .python:
@@ -76,8 +77,11 @@ terraform:
   image:
     name: hashicorp/terraform:1.17.3@sha256:6d6999dfef9c3b8c2e2b34bd13cd8c5f856b17565933d505c62add4893891a0f
     entrypoint: [""]
+  parallel:
+    matrix:
+      - FOLDER: [registry, cluster]
   script:
-    - cd infrastructure/terraform
+    - cd "infrastructure/$FOLDER"
     - terraform fmt -check -recursive
     # readonly: fail if the provider doesn't match the checksums in the lock file
     - terraform init -backend=false -input=false -lockfile=readonly
@@ -157,12 +161,16 @@ gitleaks:
     TRIVY_IGNOREFILE: "/dev/null"
     TRIVY_SKIP_VERSION_CHECK: "true"
 
-# Insecure settings in the Dockerfile, such as running as root
-dockerfile_scan:
+# Insecure settings, such as a Dockerfile that runs as root or a chart with a writable
+# file system
+config_scan:
   extends: .trivy
   stage: security
   script:
     - trivy config --severity HIGH,CRITICAL --exit-code 1 Dockerfile
+    - >-
+      trivy config --severity HIGH,CRITICAL --exit-code 1
+      --helm-set image.repository=example/tenon --helm-set image.tag=test helm/tenon
 
 # Insecure settings in the AWS resources
 checkov:
@@ -170,7 +178,7 @@ checkov:
   stage: security
   script:
     - python -m pip install "checkov==$CHECKOV_VERSION"
-    - checkov --directory infrastructure/terraform --framework terraform --compact
+    - checkov --directory infrastructure --framework terraform --compact
 
 docker_build:
   stage: build
@@ -222,28 +230,34 @@ trivy:
       - trivy-report.json
     expire_in: 7 days
 
-# Send the scanned image to AWS, only from main. Runs after every other job passed
-publish:
-  stage: publish
+# Shared by the jobs that use AWS. They run only on main
+.aws:
   image: alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
   interruptible: false
-  dependencies:
-    - docker_build
   # GitLab signs a token that says which project and branch this job runs for.
   # AWS checks it and returns credentials that expire
   id_tokens:
     GITLAB_TOKEN_FOR_AWS:
       aud: https://gitlab.com
-  # AWS_ROLE_ARN and ECR_REPOSITORY are protected variables in the GitLab settings
+  # AWS_ROLE_ARN, AWS_DEPLOY_ROLE_ARN and ECR_REPOSITORY are protected variables in
+  # the GitLab settings
   variables:
     AWS_REGION: "eu-west-3"
     AWS_ROLE_SESSION_NAME: "gitlab-$CI_PIPELINE_ID"
     AWS_WEB_IDENTITY_TOKEN_FILE: "/tmp/gitlab-token"
+  before_script:
+    - (umask 077 && printf '%s' "$GITLAB_TOKEN_FOR_AWS" > "$AWS_WEB_IDENTITY_TOKEN_FILE")
+
+# Send the scanned image to AWS, after every other job passed
+publish:
+  extends: .aws
+  stage: publish
+  dependencies:
+    - docker_build
   script:
     - apk add --no-cache aws-cli skopeo
-    - (umask 077 && printf '%s' "$GITLAB_TOKEN_FOR_AWS" > "$AWS_WEB_IDENTITY_TOKEN_FILE")
     - aws ecr get-login-password | skopeo login --username AWS --password-stdin "${ECR_REPOSITORY%%/*}"
     - skopeo copy --digestfile digest.txt docker-archive:image.tar "docker://$ECR_REPOSITORY:$CI_COMMIT_SHA"
     # Ask AWS which image it stored under this commit, and compare
@@ -252,3 +266,28 @@ publish:
       --image-ids "imageTag=$CI_COMMIT_SHA" --query 'imageDetails[0].imageDigest' --output text)
     - test "$stored" = "$(cat digest.txt)"
     - echo "Published $CI_COMMIT_SHA as $stored"
+
+# Started by hand, while a cluster exists. To go back to an older version, start
+# this job again in the pipeline of that version
+deploy:
+  extends: .aws
+  stage: deploy
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: true
+  dependencies: []
+  environment: production
+  # One deployment at a time
+  resource_group: production
+  script:
+    - apk add --no-cache aws-cli helm kubectl
+    - export AWS_ROLE_ARN="$AWS_DEPLOY_ROLE_ARN"
+    - aws eks update-kubeconfig --name tenon
+    # Wait until the new copies are healthy. If they aren't, --atomic restores the
+    # previous version and the job fails
+    - >-
+      helm upgrade --install tenon helm/tenon --namespace tenon
+      --set "image.repository=$ECR_REPOSITORY" --set "image.tag=$CI_COMMIT_SHA"
+      --atomic --timeout 5m
+    - kubectl get deployment,pods,service --namespace tenon
