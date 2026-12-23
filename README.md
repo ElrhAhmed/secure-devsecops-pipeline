@@ -115,13 +115,16 @@ GitLab CI runs on every merge request and on `main`. A failed job stops the pipe
 
 | Stage | What it checks |
 |---|---|
-| `lint` | Python style with Ruff, TypeScript types and ESLint |
+| `lint` | Python style with Ruff, TypeScript types and ESLint, Terraform format and tests |
 | `test` | Backend tests with pytest, frontend tests with Vitest |
-| `security` | Python code with Bandit, packages with pip-audit and `npm audit`, the full Git history with Gitleaks, the Dockerfile with Trivy |
+| `security` | Python code with Bandit, packages with pip-audit and `npm audit`, the full Git history with Gitleaks, the Dockerfile with Trivy, the AWS resources with Checkov |
 | `build` | Builds the image, starts it and requests a page |
 | `container_scan` | Scans that same image with Trivy. HIGH and CRITICAL findings block it, even without a fix |
 
 The image isn't published or deployed yet.
+
+`infrastructure/terraform/` describes the AWS side: a private image registry, and a role that
+only the pipeline of `main` can use, with temporary credentials.
 
 ## Licence
 
