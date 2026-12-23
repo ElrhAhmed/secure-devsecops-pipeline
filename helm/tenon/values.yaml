@@ -1,0 +1,13 @@
+# The pipeline sets both. There is no default, so a wrong image can't start by accident
+image:
+  repository: ""
+  tag: ""
+
+replicas: 2
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 256Mi

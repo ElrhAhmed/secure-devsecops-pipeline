@@ -1,0 +1,8 @@
+# Created once by an administrator, because the pipeline can't create namespaces.
+# "restricted" makes Kubernetes refuse containers that run as root or ask for extra rights
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tenon
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
