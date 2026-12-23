@@ -5,6 +5,11 @@ image:
 
 replicas: 2
 
+service:
+  # ClusterIP: reachable only inside the cluster, or with kubectl port-forward.
+  # LoadBalancer: AWS adds a public address, if the account may create load balancers
+  type: ClusterIP
+
 resources:
   requests:
     cpu: 50m
