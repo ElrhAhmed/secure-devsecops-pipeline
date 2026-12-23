@@ -10,6 +10,12 @@ variable "repository_name" {
   default     = "tenon"
 }
 
+variable "cluster_name" {
+  description = "Name of the cluster that the pipeline may read"
+  type        = string
+  default     = "tenon"
+}
+
 variable "gitlab_project" {
   description = "Full path of the GitLab project that may publish images"
   type        = string

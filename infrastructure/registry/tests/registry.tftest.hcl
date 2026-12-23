@@ -46,6 +46,23 @@ run "publisher_is_limited_to_one_repository" {
   }
 }
 
+run "only_main_can_plan" {
+  assert {
+    condition     = aws_iam_role.planner.assume_role_policy == aws_iam_role.publisher.assume_role_policy
+    error_message = "Something other than the main branch of this project could read the infrastructure."
+  }
+}
+
+run "planner_can_only_read" {
+  assert {
+    condition = alltrue([
+      for action in flatten(jsondecode(aws_iam_role_policy.planner.policy).Statement[*].Action) :
+      can(regex("^(ec2|ecr|eks|iam):(Describe|Get|List)", action))
+    ])
+    error_message = "The role that shows plans could change something."
+  }
+}
+
 run "wildcard_project_is_refused" {
   command = plan
 
