@@ -16,8 +16,6 @@ stops every version that fails a quality or security check. The application it d
 **Built with:** GitLab CI/CD, Docker, Terraform, AWS (IAM, ECR, EKS), Kubernetes, Helm, Trivy,
 Checkov, Gitleaks, Bandit, pip-audit, Python and TypeScript.
 
-> The EKS cluster was temporary. It was created on 23 December 2026 to test the deployment, and the
-> application never had a public address. The results below were recorded while it was running.
 
 ## Contents
 
