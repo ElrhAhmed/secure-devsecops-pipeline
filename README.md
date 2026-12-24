@@ -13,9 +13,12 @@ stops every version that fails a quality or security check. The application it d
 | Which AWS keys are stored in GitLab? | None. The jobs that use AWS get temporary credentials through OpenID Connect |
 | What happens when a deployment fails? | Helm restores the previous version. [Tested on EKS](#rollback-test): 117 of 117 requests were answered |
 
+![Pipeline on main with every stage green](assets/screenshots/pipeline-main.png)
+
+*[A run on `main`](https://gitlab.com/ElrhAhmed/enterprise-devsecops-pipeline/-/pipelines/3241501392), from linting to the deployment on EKS.*
+
 **Built with:** GitLab CI/CD, Docker, Terraform, AWS (IAM, ECR, EKS), Kubernetes, Helm, Trivy,
 Checkov, Gitleaks, Bandit, pip-audit, Python and TypeScript.
-
 
 ## Contents
 
@@ -27,10 +30,9 @@ Checkov, Gitleaks, Bandit, pip-audit, Python and TypeScript.
 - [Problems solved](#problems-solved)
 - [The application: Tenon](#the-application-tenon)
 - [Repository map](#repository-map)
-- [Run it on your computer](#run-it-on-your-computer)
-- [Deploy it to AWS](#deploy-it-to-aws)
+- [Tests](#tests)
+- [Cost](#cost)
 - [Limits](#limits)
-- [Develop](#develop)
 - [Licence](#licence)
 
 ## The problem
@@ -135,8 +137,9 @@ passed, and GitLab doesn't allow a merge while the pipeline is red. The configur
 | `publish` | `publish` | Skopeo | Sends the scanned image to ECR and compares the digests | A different digest |
 | `deploy` | `deploy` | Helm | Waits until every new pod is healthy | Not healthy in 5 minutes: rollback |
 
-`terraform_plan`, `publish` and `deploy` exist only on `main`, and `deploy` is started by hand. The run of 23 December
-took about four minutes to publish an image, and 38 seconds to deploy it.
+`terraform_plan`, `publish` and `deploy` exist only on `main`, and `deploy` is started by hand. For the
+first successful deployment, the image was published after about four minutes, and the deploy job took
+38 seconds.
 
 ## Security decisions
 
@@ -158,52 +161,34 @@ resource.
 
 ### Pipeline
 
-**Every stage passed on `main`**, from linting to the deployment on EKS
-([pipeline](https://gitlab.com/ElrhAhmed/enterprise-devsecops-pipeline/-/pipelines/3241316662)).
-
-<!-- Remove this line and the closing one below after adding the file
-![Pipeline on main with every stage green](assets/screenshots/pipeline-main.png)
--->
-
-**Merge requests go through the same checks** before they can be merged
+**Merge requests go through the checks** before they can be merged
 ([merge request !10](https://gitlab.com/ElrhAhmed/enterprise-devsecops-pipeline/-/merge_requests/10)).
 
-<!-- Remove this line and the closing one below after adding the file
 ![Merge request with a passed pipeline](assets/screenshots/merge-request.png)
--->
 
 **Trivy blocked an image** with 54 HIGH findings. [What happened next](#1-the-scan-blocked-the-first-image)
 ([pipeline](https://gitlab.com/ElrhAhmed/enterprise-devsecops-pipeline/-/pipelines/3235204689)).
 
-<!-- Remove this line and the closing one below after adding the file
 ![Pipeline stopped by the Trivy image scan](assets/screenshots/trivy-blocked.png)
--->
 
 ### Registry and cluster
 
 **Each published image is tagged with its commit** and can't be overwritten.
 
-<!-- Remove this line and the closing one below after adding the file
 ![Images in ECR, tagged with their commits](assets/screenshots/ecr-images.png)
--->
 
 **The cluster**, created with Terraform.
 
-<!-- Remove this line and the closing one below after adding the file
 ![The tenon cluster in the EKS console](assets/screenshots/eks-cluster.png)
--->
 
 **Two pods were running**, one on each node, behind a service without an external address.
 
-<!-- Remove this line and the closing one below after adding the file
 ![Running pods and the internal service](assets/screenshots/pods.png)
--->
 
-**Tenon answered from EKS**, opened with `kubectl port-forward`.
+**Tenon answered from EKS.** The address says `localhost` because `kubectl port-forward` connects the
+browser to the service in the cluster. The application runs in the two pods above, not on the computer.
 
-<!-- Remove this line and the closing one below after adding the file
 ![Tenon opened from the EKS cluster](assets/screenshots/tenon-on-eks.png)
--->
 
 ### Security tests on the running cluster
 
@@ -219,24 +204,15 @@ resource.
 I deployed an image tag that doesn't exist, with a limit of 45 seconds, and requested the health page
 during the whole update.
 
-| Time (UTC) | Event |
+| Time | Event |
 |---|---|
-| 22:26:51 | The update starts. Kubernetes adds one new pod and keeps both old ones |
-| 22:27:15 | The new pod is in `ImagePullBackOff`. Both old pods are running |
-| 22:27:37 | The limit is reached. Helm marks the update as failed and restores revision 1 |
+| Start | The update starts. Kubernetes adds one new pod and keeps both old ones |
+| After 25 seconds | The new pod is in `ImagePullBackOff`. Both old pods are running |
+| After 46 seconds | The limit is reached. Helm marks the update as failed and restores revision 1 |
 
 All 117 requests were answered: 82 through port-forward and 35 through the Kubernetes service.
 
-```text
-REVISION  STATUS      DESCRIPTION
-1         superseded  Install complete
-2         failed      Upgrade "tenon" failed: context deadline exceeded
-3         deployed    Rollback to 1
-```
-
-<!-- Remove this line and the closing one below after adding the file
 ![Helm history after the rollback](assets/screenshots/helm-history.png)
--->
 
 ## Problems solved
 
@@ -248,7 +224,7 @@ REVISION  STATUS      DESCRIPTION
 - **Cause:** 53 of them were in Debian packages, and none of those had a fix. Updating wasn't an option.
 - **Solution:** I kept the rule and changed the image. It now uses Alpine, which has fewer system
   packages, and `pip` is removed after the installation.
-- **Result:** no HIGH or CRITICAL finding in the scans of 23 December 2026.
+- **Result:** no HIGH or CRITICAL finding in the scan of the new image.
 
 ### 2. AWS refused the load balancer
 
@@ -269,6 +245,15 @@ REVISION  STATUS      DESCRIPTION
   policy with the exact project and branch, without needing an AWS account.
 - **Result:** the same change fails in the first stage: `Something other than the main branch of this
   project could publish.`
+
+### 4. An update put both pods on one node
+
+- **Problem:** after an update, both pods were running on the same node. If that node had failed, the
+  application would have gone down with it.
+- **Cause:** while Kubernetes placed the new pods, it also counted the old ones that were about to stop.
+- **Solution:** one setting in the [Helm chart](helm/tenon/templates/deployment.yaml) makes it count only
+  the pods of the same version.
+- **Result:** the pods were on different nodes after the next deployment and after three restarts.
 
 ## The application: Tenon
 
@@ -296,31 +281,12 @@ The server checks the files again, only parses them, and stores nothing.
 
 </details>
 
-<details>
-<summary>Settings and the local build check</summary>
-
-Set these as environment variables or in a `.env` file.
-
-| Name | Default | Purpose |
-|---|---|---|
-| `APP_NAME` | `Tenon` | The name shown in the interface |
-| `LOCAL_PROJECTS` | not set | Turns on the build check for projects in this folder |
-
-With `LOCAL_PROJECTS=/home/me/projects`, a "Build and test" button appears. It copies the project to a
-temporary folder, builds the production image, starts it, waits for the health check and measures how
-quickly it stops.
-
-This **runs the project's code**. Use it only on your own computer, and never on a server that other
-people can reach. The server accepts these requests only through `localhost`.
-
-</details>
-
 ## Repository map
 
 ```text
 .gitlab-ci.yml             The pipeline
 Dockerfile                 The image that is scanned and released
-compose.yaml               Runs Tenon on your computer
+compose.yaml               Local run, with the restrictions of the cluster
 infrastructure/registry/   Terraform: image registry, publishing and reading roles
 infrastructure/cluster/    Terraform: network, EKS cluster and deploying role
 kubernetes/                The namespace, applied once by an administrator
@@ -331,66 +297,20 @@ tests/                     Backend tests and sample projects
 scripts/                   Refresh the pinned versions that Tenon offers
 ```
 
-## Run it on your computer
+## Tests
 
-```bash
-docker compose up --build
-```
+| Part | Tests | When they run |
+|---|---|---|
+| Backend | 263 with pytest | Every pipeline |
+| Interface | 32 with Vitest | Every pipeline |
+| AWS roles, registry and cluster | 9 with `terraform test`, against a simulated AWS | Every pipeline |
+| Generated Docker files | 40 that build and start real containers, for new projects and old ones | By hand |
+| Browser | A short check of the main screens, with Playwright | By hand |
 
-Open <http://localhost:8000>. If that port is taken, use `HOST_PORT=8080 docker compose up`.
+## Cost
 
-## Deploy it to AWS
-
-You need an AWS sign-in, Terraform, `kubectl`, Helm, and a GitLab access token in `TF_HTTP_USERNAME`
-and `TF_HTTP_PASSWORD` for the Terraform state. For your own copy, change the project path in both
-`variables.tf` files and the state address in both `versions.tf` files.
-
-**1. Create the registry, once.**
-
-```bash
-cd infrastructure/registry
-terraform init
-terraform apply
-```
-
-**2. Create the cluster and the namespace.**
-
-```bash
-cd ../cluster
-terraform init
-terraform apply
-aws eks update-kubeconfig --region eu-west-3 --name tenon
-kubectl apply -f ../../kubernetes/namespace.yaml
-```
-
-**3. Save the Terraform outputs** as protected CI/CD variables in GitLab.
-
-| Variable | Output |
-|---|---|
-| `ECR_REPOSITORY` | `repository_url`, from the registry |
-| `AWS_ROLE_ARN` | `publisher_role_arn`, from the registry |
-| `AWS_PLAN_ROLE_ARN` | `planner_role_arn`, from the registry. Without it, the plan job is left out |
-| `AWS_DEPLOY_ROLE_ARN` | `deployer_role_arn`, from the cluster |
-
-Add your account number as a masked variable too, such as `AWS_ACCOUNT_ID`. GitLab then hides it in the
-job logs.
-
-**4. Deploy.** Start the `deploy` job in a pipeline of `main`, then open <http://localhost:8080>:
-
-```bash
-kubectl port-forward service/tenon 8080:80 --namespace tenon
-```
-
-**5. Delete the cluster.** Remove the application first, and keep the registry:
-
-```bash
-helm uninstall tenon --namespace tenon --wait
-terraform destroy
-```
-
-### Cost
-
-AWS list prices in Paris, before tax, checked on 23 December 2026:
+The cluster is the only expensive part, so it's separate from the registry and existed only for the
+tests. AWS list prices in Paris, before tax, checked on 23 December 2026:
 
 | Part | Price per hour |
 |---|---|
@@ -400,7 +320,7 @@ AWS list prices in Paris, before tax, checked on 23 December 2026:
 | 2 disks of 20 GB | $0.005 |
 | **Total** | **About $0.16, or $3.90 a day** |
 
-Logs and stored images add a small amount. Without the cluster, only the images remain.
+Logs and stored images add a small amount.
 
 ## Limits
 
@@ -415,41 +335,6 @@ This is a demonstration, not a production platform. What I would change for prod
 | An administrator applies the Terraform plan | The pipeline applies it after an approval, with a role that can't extend its own rights |
 | Health checks only | Metrics, central logs and alerts |
 | Checks before the release | Also a scan of the running application, and new scans of published images |
-
-## Develop
-
-You need Python 3.14 and Node.js 22.12 or later.
-
-```bash
-python -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-(cd frontend && npm ci && npm run build)
-.venv/bin/python -m uvicorn app.main:app --reload
-```
-
-Open <http://localhost:8000>. `npm run dev` in `frontend/` starts a development server for the
-interface.
-
-| Check | Command |
-|---|---|
-| Backend | `.venv/bin/python -m pytest` |
-| Backend with real containers, which takes some minutes | `.venv/bin/python -m pytest -m docker` |
-| Frontend | `npm test`, `npm run lint` and `npm run build` in `frontend/` |
-| Browser | `npm run e2e` in `frontend/`, after a build. It needs Chrome |
-| Terraform | `terraform init -backend=false` and `terraform test` in each folder of `infrastructure/` |
-
-<details>
-<summary>Refresh the pinned versions</summary>
-
-```bash
-python scripts/update_images.py          # base images and support dates
-python -m scripts.update_locks           # lockfiles of new projects, needs uv and npm
-```
-
-Tenon's own Python packages are listed in `requirements.in` and `requirements-dev.in`. After a change
-there, run the command at the top of `requirements.txt` and `requirements-dev.txt`.
-
-</details>
 
 ## Licence
 
